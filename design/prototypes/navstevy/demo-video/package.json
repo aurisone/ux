@@ -1,0 +1,19 @@
+{
+  "name": "product-demo-video-starter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Starter kit: narrated, re-renderable product demo videos of a web app (Playwright + TTS + ffmpeg).",
+  "scripts": {
+    "render": "tsx src/cli.ts",
+    "capture:mcp": "tsx src/mcp-capture.ts",
+    "check": "tsx src/check-frames.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "playwright": "1.56.1",
+    "tsx": "4.20.6",
+    "typescript": "^5"
+  }
+}

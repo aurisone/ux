@@ -1,0 +1,5 @@
+bed-ambient.mp3: synthesised in-house with ffmpeg (make-bed.sh), 15. 10. 2026. No samples, no third-party rights,
+no Content ID registration. Placeholder bed; replace with a licensed track before public use.
+
+atlasaudio-music-background-594872.mp3: "Music Background" by AtlasAudio, Pixabay (pixabay.com/music, id 594872),
+Pixabay Content License (commercial use, no attribution required). Not committed; download it into this folder.

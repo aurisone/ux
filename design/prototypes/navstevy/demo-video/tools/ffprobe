@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Minimal ffprobe stand-in: "-show_entries format=duration -of csv=p=0 FILE" via ffmpeg's banner.
+file="${@: -1}"
+ffmpeg_bin="$(dirname "$0")/ffmpeg"; [ -x "$ffmpeg_bin" ] || ffmpeg_bin=ffmpeg
+dur=$("$ffmpeg_bin" -hide_banner -i "$file" 2>&1 | sed -n 's/.*Duration: \([0-9]*\):\([0-9]*\):\([0-9.]*\).*/\1 \2 \3/p' | head -1)
+[ -z "$dur" ] && exit 1
+set -- $dur; awk -v h="$1" -v m="$2" -v s="$3" 'BEGIN{printf "%.6f\n", h*3600+m*60+s}'

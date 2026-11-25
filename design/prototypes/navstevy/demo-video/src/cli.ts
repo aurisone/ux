@@ -1,0 +1,155 @@
+import { spawnSync } from "node:child_process"
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { freemem, platform, totalmem } from "node:os"
+import { join } from "node:path"
+import { chromium } from "playwright"
+import { OUT_DIR, config } from "./config.ts"
+import { chapterCard, concatScenes, finishWithMusic, mediaSeconds, muxScene, musicTrack, takeSubtitles, writeSrt, type Subtitle } from "./media.ts"
+import { record, type Take } from "./record.ts"
+import type { Scene } from "./scene.ts"
+import { FILM_TITLE, scenes as allScenes } from "./scenes/index.ts"
+import { checkVoice, listModels, provider, voice } from "./tts.ts"
+
+const USAGE = `Usage: npm run render -- [scene-id-prefix ...] [options]
+
+  (no ids)        every scene, then the film out/<DEMO_FULL_NAME>.mp4
+  01 02           only scenes whose id starts with a prefix (re-record only what changed)
+  --script        print the narration + character count; records nothing, calls no TTS
+  --models        list ElevenLabs models (free)        --check-voice  check key + voice id (free)
+  --no-mux        record and voice, skip ffmpeg         --mux-only     re-mux from out/<id>/take.json
+  --scenes-only   record + mux scenes, no film          --concat-only  rebuild the film from existing scene MP4s
+  --jobs=2        two browsers against ONE app server; exclusive scenes record alone afterwards;
+                  falls back to one below 30 % free memory
+
+Voice: ELEVENLABS_MAX_CHARS=0 (default) = free dry-run voice. A positive cap enables ElevenLabs.`
+
+const args = process.argv.slice(2)
+const flag = (n: string) => args.includes(n)
+const prefixes = args.filter(a => !a.startsWith("--"))
+const selected: Scene[] = prefixes.length ? allScenes.filter(s => prefixes.some(p => s.id.startsWith(p))) : allScenes
+const narration = (s: Scene) => `${s.title}\n\n${s.beats.map(b => b.say).join("\n\n")}\n`
+
+async function main() {
+  if (flag("--help")) return console.log(USAGE)
+  if (flag("--models")) return console.table(await listModels())
+  if (flag("--check-voice")) return console.log(`Voice OK: ${await checkVoice()}`)
+  if (!selected.length) throw new Error(`No scene matches ${prefixes.join(", ")}`)
+  if (flag("--script")) {
+    for (const s of selected) console.log(`-- ${s.id}\n${narration(s)}`)
+    const chars = selected.flatMap(s => s.beats.map(b => b.say.length)).reduce((a, b) => a + b, 0)
+    const words = selected.flatMap(s => s.beats.map(b => b.say.split(/\s+/).length)).reduce((a, b) => a + b, 0)
+    return console.log(`${chars} characters, ${words} words (~${(words / 150).toFixed(1)} min at 150 wpm) in ${selected.length} scenes.`)
+  }
+
+  mkdirSync(OUT_DIR, { recursive: true })
+  const takes = new Map<string, Take>()
+  if (flag("--mux-only") || flag("--concat-only")) {
+    for (const s of selected) {
+      const f = join(OUT_DIR, s.id, "take.json")
+      if (!existsSync(f)) throw new Error(`No recording for ${s.id}; render it first.`)
+      takes.set(s.id, JSON.parse(readFileSync(f, "utf8")) as Take)
+    }
+  } else {
+    // Voice the whole run first: the spend cap is checked once, before any recording or paid call.
+    const clips = await voice(selected.map(s => s.beats.map(b => b.say)))
+    const one = async (s: Scene) => {
+      const dir = join(OUT_DIR, s.id)
+      console.log(`[rec] ${s.id}`)
+      const take: Take = { ...(await record(s, clips, dir)), voice: provider.name }
+      writeFileSync(join(dir, "take.json"), JSON.stringify(take, null, 2))
+      writeFileSync(join(dir, "narration.txt"), narration(s))
+      takes.set(s.id, take)
+    }
+    const jobs = jobCount()
+    const queue = [...(jobs > 1 ? selected.filter(s => !s.exclusive) : selected)]
+    await Promise.all(
+      Array.from({ length: Math.min(jobs, queue.length) || 1 }, async () => {
+        for (let s = queue.shift(); s; s = queue.shift()) await one(s)
+      })
+    )
+    if (jobs > 1) for (const s of selected.filter(x => x.exclusive)) await one(s)
+  }
+  if (flag("--no-mux")) return console.log("Recorded. Run again with --mux-only.")
+
+  // One ffmpeg encode at a time (sequential loop): two parallel encodes + a browser + the app server exhaust RAM.
+  const parts: { file: string; durationMs: number; subs: Subtitle[] }[] = []
+  for (const s of selected) {
+    const take = takes.get(s.id)!
+    const dir = join(OUT_DIR, s.id)
+    const srt = join(dir, "captions.srt")
+    const subs = takeSubtitles(take)
+    writeSrt(srt, subs)
+    const file = join(OUT_DIR, `${s.id}.mp4`)
+    if (!(flag("--concat-only") && existsSync(file))) muxScene(take, join(dir, "frames.ffconcat"), srt, file)
+    parts.push({ file, durationMs: take.outMs - take.inMs, subs })
+    // Raw frames are ~30-40 MB per scene; keep them only for --mux-only experiments.
+    if (process.env.DEMO_KEEP_FRAMES !== "1") rmSync(join(dir, "frames"), { recursive: true, force: true })
+  }
+  if (flag("--scenes-only") || parts.length < 2) return console.log("Scenes muxed.")
+
+  // Film: chapter cards between chapters, then padding + intro card + music + loudness.
+  const tmp = join(OUT_DIR, "film-tmp")
+  mkdirSync(tmp, { recursive: true })
+  const film: typeof parts = []
+  let chapterNo = 0
+  for (const [i, s] of selected.entries()) {
+    if (s.chapter && !prefixes.length) {
+      chapterNo++
+      const png = join(tmp, `chapter-${chapterNo}.png`)
+      await renderStill(chapterCardHtml(chapterNo, s.chapter), png, true)
+      const file = join(tmp, `chapter-${chapterNo}.mp4`)
+      chapterCard(png, file)
+      film.push({ file, durationMs: Math.round((mediaSeconds(file) ?? 1.9) * 1000), subs: [] })
+    }
+    film.push(parts[i])
+  }
+  const name = prefixes.length ? "partial-demo" : process.env.DEMO_FULL_NAME?.trim() || "full-demo"
+  const joined = join(OUT_DIR, `${name}-joined.mp4`)
+  const durationMs = film.reduce((t, p) => t + p.durationMs, 0)
+  const subs = concatScenes(film, join(OUT_DIR, "concat.txt"), join(OUT_DIR, `${name}-joined.srt`), joined)
+  const intro = join(tmp, "intro.png")
+  await renderStill(introCardHtml(FILM_TITLE), intro)
+  finishWithMusic({ video: joined, durationMs, subs, srt: join(OUT_DIR, `${name}.srt`), out: join(OUT_DIR, `${name}.mp4`), music: musicTrack(), intro })
+  rmSync(joined, { force: true })
+  rmSync(tmp, { recursive: true, force: true })
+  console.log(`[film] out/${name}.mp4 (+ .srt). Next: npm run check -- out/${name}.mp4`)
+}
+
+/** Plain typography on a calm canvas; the number in a full-outline pill. No left-only accent bars. */
+const chapterCardHtml = (
+  n: number,
+  title: string
+) => `<!doctype html><html><body style="margin:0;height:100vh;display:grid;place-items:center;background:transparent;font-family:Geist,Inter,system-ui,sans-serif">
+<div style="text-align:center"><div style="display:inline-block;padding:6px 18px;border:1.5px solid rgba(${config.brandRgb},.45);border-radius:999px;color:rgb(${config.brandRgb});font-size:22px;font-weight:600;letter-spacing:.08em">KAPITOLA ${n}</div>
+<div style="margin-top:22px;font-size:68px;font-weight:650;letter-spacing:-.02em;color:#101828">${title}</div></div></body></html>`
+
+const introCardHtml = (title: string) => `<!doctype html><html><body style="margin:0;height:100vh;display:grid;place-items:center;background:#f6f5f3;font-family:Geist,Inter,system-ui,sans-serif">
+<div style="font-size:60px;font-weight:650;letter-spacing:-.02em;color:#101828">${title}</div></body></html>`
+
+async function renderStill(html: string, file: string, transparent = false) {
+  const browser = await chromium.launch({ channel: config.channel || undefined, headless: true })
+  try {
+    const page = await browser.newPage({ viewport: config.viewport, deviceScaleFactor: 1 })
+    await page.setContent(html)
+    await page.waitForTimeout(150)
+    await page.screenshot({ path: file, type: "png", omitBackground: transparent })
+  } finally {
+    await browser.close()
+  }
+}
+
+/** --jobs=N; one browser when free memory < 30 % (macOS: memory_pressure, elsewhere os.freemem). */
+function jobCount() {
+  const want = Number(args.find(a => a.startsWith("--jobs="))?.slice(7) ?? 1) || 1
+  if (want <= 1) return 1
+  let free = (freemem() / totalmem()) * 100
+  if (platform() === "darwin") free = Number((spawnSync("memory_pressure", [], { encoding: "utf8" }).stdout ?? "").match(/free percentage:\s*(\d+)/)?.[1] ?? free)
+  if (free < 30) return (console.log(`[jobs] ${free.toFixed(0)} % free: one browser`), 1)
+  console.log(`[jobs] ${want} browsers (${free.toFixed(0)} % free)`)
+  return want
+}
+
+main().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : err)
+  process.exit(1)
+})

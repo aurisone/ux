@@ -37,3 +37,12 @@ Each version is contained in its own directory, allowing for independent develop
 
 - Version 2: Add search and filter functionality
 - Version 3: Add calendar view for better date visualization 
+
+## Prototypy Návštěvy V1–V8 a skill auris-ui (2026)
+
+Složka `design/` je přenesená z repozitáře `auris-app` (commit `0599c178`, tam revertováno, aby nešla do produkčního repa bez review):
+
+- `design/prototypes/navstevy/` – klikací jednosouborové React prototypy redesignu sekce Návštěvy (V1–V8, `versions/`), build harness do jednoho HTML (`harness/`), README s historií změn a odkazy na publikované artefakty, tooling pro demo video (`demo-video/`).
+- `design/.claude/skills/auris-ui/` – skill s pravidly UI, `references/tokens.md` (sémantické barvy, light + dark) a `references/components.md`.
+
+Harness bere React, Vite a esbuild z `node_modules` repozitáře `auris-app`; pro build zkopírujte složku do `auris-app/design/` nebo na ni z `auris-app` ukažte cestou (`node <cesta>/harness/build.mjs v8`). Podrobnosti v `design/prototypes/navstevy/README.md`.
