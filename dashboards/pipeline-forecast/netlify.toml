@@ -1,0 +1,11 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # Allow embedding only in Notion.
+    Content-Security-Policy = "frame-ancestors https://*.notion.so https://notion.so https://*.notion.site https://app.notion.com https://*.notion.com"
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex"
