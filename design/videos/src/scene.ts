@@ -38,6 +38,10 @@ export interface Scene {
   prepare?: (stage: Stage) => Promise<void>;
   /** Hide the cursor for the whole scene (title cards). */
   noCursor?: boolean;
+  /** Do not sign in to the app (a scene of another site, e.g. Notion or a dashboard). */
+  noSignIn?: boolean;
+  /** Playwright storageState file (cookies of another site, captured once by a login script). Implies noSignIn. */
+  storageState?: string;
   /** WAV the app hears as the microphone in this scene (overrides DEMO_FAKE_AUDIO). */
   audio?: string;
   /** The scene writes demo data: with --jobs it records alone, after the shared ones. */

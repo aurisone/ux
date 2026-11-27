@@ -229,6 +229,34 @@ export class Stage {
   }
 
   /**
+   * Scroll so the target's top sits `top` px below the viewport top, eased over `ms`. Works inside an inner
+   * scroller (Notion, app panes) as well as on the window, unlike wheel scrolling under the cursor.
+   */
+  async scrollTo(target: Locator, top = 24, ms = 1100) {
+    await target.evaluate(
+      async (el, { top, ms }) => {
+        let sc: Element | null = el.parentElement;
+        while (sc && !(sc.scrollHeight > sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+        const box = sc ?? document.scrollingElement!;
+        const from = box.scrollTop;
+        const offset = sc ? sc.getBoundingClientRect().top : 0;
+        const to = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, from + el.getBoundingClientRect().top - offset - top));
+        const t0 = performance.now();
+        await new Promise<void>((done) => {
+          const step = (now: number) => {
+            const t = Math.min(1, (now - t0) / ms);
+            box.scrollTop = from + (to - from) * (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+            if (t < 1) requestAnimationFrame(step);
+            else done();
+          };
+          requestAnimationFrame(step);
+        });
+      },
+      { top, ms },
+    );
+  }
+
+  /**
    * Push in on a target (1.15-1.45x, 700 ms in): <body> scales around the target's centre, clamped so no page
    * edge shows. Overlay stays sharp (it is outside <body>). At most one zoom per beat; never during navigation.
    * A target inside a fixed dialog/sheet: the page behind scrolls to the top first (a body transform re-anchors

@@ -61,6 +61,9 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
       permissions: ["clipboard-read", "clipboard-write", ...(audio ? ["microphone"] : [])],
       viewport: config.viewport,
       deviceScaleFactor: config.scale,
+      storageState: scene.storageState,
+      // The overlay must also load on third-party pages with a strict CSP.
+      bypassCSP: true,
       colorScheme: "light",
       locale: config.locale,
       timezoneId: config.timezone,
@@ -71,10 +74,12 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
       await ctx.addInitScript({
         content: `document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ${JSON.stringify(process.env.DEMO_APP_CSS)}; document.head.appendChild(s); });`,
       });
-    await signIn(ctx);
-    await reset(ctx);
+    if (!scene.noSignIn && !scene.storageState) {
+      await signIn(ctx);
+      await reset(ctx);
+    }
     // Warm routes: a dev server compiles them now instead of mid-take.
-    for (const path of [scene.start, ...(scene.warm ?? [])].filter((p) => p !== HERE)) await ctx.request.get(`${config.baseUrl}${path}`).catch(() => {});
+    for (const path of [scene.start, ...(scene.warm ?? [])].filter((p) => p.startsWith("/"))) await ctx.request.get(`${config.baseUrl}${path}`).catch(() => {});
 
     const page = await ctx.newPage();
     if (scene.passkey) await addVirtualAuthenticator(page);
