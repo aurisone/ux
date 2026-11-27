@@ -10,7 +10,6 @@ export const coToJe: Scene = {
   noSignIn: true,
   prepare: (s) => openDashboard(s),
   beats: [
-    ...line("Ahoj Nino.", { hold: 200 }),
     ...line("Tohle je business dashboard — jedno místo, kde je vidět, jak se nám daří a kam to míří.", {
       do: (s) => s.point(s.page.locator(".pf-lede").first(), 1200),
     }),

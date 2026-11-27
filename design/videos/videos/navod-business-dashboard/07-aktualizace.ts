@@ -19,14 +19,15 @@ export const aktualizace: Scene = {
     ...line("A vpravo nahoře je přepínač jazyka, takže celý dashboard jde přepnout do angličtiny, když ho budeš ukazovat investorovi.", {
       hold: 600,
       do: async (s) => {
-        await s.wait(1200);
+        await s.wait(600);
         await s.click(s.page.locator("button[data-lang=en]"), { ring: true });
-        await s.wait(2600);
-        await s.click(s.page.locator("button[data-lang=cs]"), { ring: true });
       },
     }),
     ...line("Dashboard počítá s ceníkovou cenou bez slev a s tím, že všechny otevřené dealy zkonvertují — je to strop, ne předpověď.", {
-      do: (s) => s.point(s.page.locator(".pf-lede").first(), 1400, { exact: true }),
+      do: async (s) => {
+        await s.click(s.page.locator("button[data-lang=cs]"), { ring: true });
+        await s.point(s.page.locator(".pf-lede").first(), 1400, { exact: true });
+      },
     }),
     ...line("A čísla u drobných ordinací jsou kromě praktiků zatím jen návrh k přepsání.", {
       hold: 300,
