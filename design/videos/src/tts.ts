@@ -106,7 +106,15 @@ export async function voice(scenes: string[][]): Promise<Map<string, Clip>> {
     renameSync(tmp, fileFor(s)); // atomic: an interrupted run never leaves a half clip in the cache
     if (id) ids.set(s, id);
   }
-  return new Map(unique.map((s) => [s, { file: fileFor(s), durationMs: wavDurationMs(fileFor(s)) }]));
+  return new Map(unique.map((s) => [s, withTempo(fileFor(s))]));
+}
+
+/** The cached clip, or its sped-up copy (cached next to it) when DEMO_VOICE_TEMPO is set. */
+function withTempo(file: string): Clip {
+  const { tempo } = config.tts;
+  const out = tempo === 1 ? file : file.replace(/\.wav$/, `.x${tempo}.wav`);
+  if (!existsSync(out)) execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-filter:a", `atempo=${tempo}`, "-ar", String(config.tts.sampleRate), out]);
+  return { file: out, durationMs: wavDurationMs(out) };
 }
 
 /** Free: list models (pick the newest that lists ELEVENLABS_LANGUAGE). */

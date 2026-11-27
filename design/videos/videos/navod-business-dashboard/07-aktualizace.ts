@@ -9,7 +9,7 @@ export const aktualizace: Scene = {
   noSignIn: true,
   prepare: (s) => openDashboard(s),
   beats: [
-    ...line("Poslední dvě věci."),
+    ...line("Na závěr pár praktických věcí."),
     ...line("Když v Notionu něco změníš, klikni v dashboardu na Aktualizovat — čísla se načtou znovu.", {
       do: async (s) => {
         await s.wait(1800);
@@ -17,13 +17,14 @@ export const aktualizace: Scene = {
       },
     }),
     ...line("A vpravo nahoře je přepínač jazyka, takže celý dashboard jde přepnout do angličtiny, když ho budeš ukazovat investorovi.", {
-      hold: 900,
+      hold: 600,
       do: async (s) => {
         await s.wait(1200);
         await s.click(s.page.locator("button[data-lang=en]"), { ring: true });
+        await s.wait(2600);
+        await s.click(s.page.locator("button[data-lang=cs]"), { ring: true });
       },
     }),
-    ...line("Dvě věci na závěr, ať nevzniknou nedorozumění.", { do: (s) => s.click(s.page.locator("button[data-lang=cs]"), { ring: true }) }),
     ...line("Dashboard počítá s ceníkovou cenou bez slev a s tím, že všechny otevřené dealy zkonvertují — je to strop, ne předpověď.", {
       stress: "strop, ne předpověď",
       do: (s) => s.point(s.page.locator(".pf-lede").first(), 1400, { exact: true }),

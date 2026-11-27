@@ -22,14 +22,6 @@ export const karty: Scene = {
     }),
     ...line("První karta je roční tržba.", { do: tile(0) }),
     ...line("Druhá počet licencí, a pod ní je strop zvlášť za otevřené dealy a zvlášť za obory.", { do: tile(1) }),
-    ...line("A třetí je počet zpráv měsíčně, pod ním to, kolik jich vzniká dneska.", { do: tile(2), hold: 150 }),
-    ...line("Kdyby se pod kartami objevil šedý řádek, že některé dealy v grafech nejsou — není to chyba.", {
-      do: async (s) => {
-        const box = await s.page.locator("#cisla").boundingBox();
-        if (box) await s.glideTo(box.x + 120, box.y + box.height + 16);
-      },
-    }),
-    ...line("Znamená to, že jim v CRM chybí datum očekávaného uzavření nebo plánovaný počet licencí, takže je není kam zařadit."),
-    ...line("Jakmile se doplní, řádek sám zmizí."),
+    ...line("A třetí je počet zpráv měsíčně, pod ním to, kolik jich vzniká dneska.", { do: tile(2), hold: 300 }),
   ],
 };

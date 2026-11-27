@@ -70,6 +70,8 @@ export const config = {
     stability: num("ELEVENLABS_STABILITY", 0.75),
     similarity: num("ELEVENLABS_SIMILARITY", 0.9),
     speed: num("ELEVENLABS_SPEED", 1),
+    /** Speed up (or slow down) every clip after synthesis, pitch kept (ffmpeg atempo). eleven_v3 ignores `speed`. */
+    tempo: num("DEMO_VOICE_TEMPO", 1),
     /** Send the neighbouring sentences (previous_text / next_text) so clips continue one read. */
     stitch: env("ELEVENLABS_STITCH", "1") === "1",
     /** Raw PCM: exact durations from the WAV header, works on every plan. */

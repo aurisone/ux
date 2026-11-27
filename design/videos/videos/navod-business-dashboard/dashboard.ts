@@ -68,8 +68,9 @@ export async function openNotion(s: Stage) {
   await toggle.waitFor({ timeout: 60_000 });
   await s.page.waitForTimeout(2500);
   const sidebarShown = () => s.page.evaluate(() => !!document.elementFromPoint(100, 400)?.closest(".notion-sidebar-container"));
-  if (await sidebarShown()) await s.page.getByLabel("Close sidebar", { exact: true }).first().click({ force: true });
+  if (await sidebarShown()) await s.page.locator('[aria-label="Close sidebar"]').first().click({ force: true });
   await s.page.waitForTimeout(1000);
+  await s.page.keyboard.press("Escape");
   if (await sidebarShown()) throw new Error("Notion sidebar still open (personal items would be on camera)");
   const button = toggle.locator('[role="button"]').first();
   if ((await button.getAttribute("aria-expanded")) === "true") await button.click();
