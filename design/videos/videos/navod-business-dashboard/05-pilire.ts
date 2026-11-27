@@ -26,7 +26,6 @@ export const pilire: Scene = {
       do: (s) => s.point(s.page.locator(`${pane} svg g.od`).first(), 1200, { exact: true }),
     }),
     ...line("Šedá barva znamená v celém dashboardu jednu jedinou věc — nenaplněný potenciál.", {
-      stress: "jednu jedinou věc",
       do: async (s) => {
         const mx = await s.page.locator(`${pane} svg g.od path`).first().boundingBox();
         if (mx) await s.glideTo(mx.x + mx.width * 0.8, mx.y + mx.height / 2);

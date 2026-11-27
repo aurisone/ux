@@ -26,7 +26,6 @@ export const aktualizace: Scene = {
       },
     }),
     ...line("Dashboard počítá s ceníkovou cenou bez slev a s tím, že všechny otevřené dealy zkonvertují — je to strop, ne předpověď.", {
-      stress: "strop, ne předpověď",
       do: (s) => s.point(s.page.locator(".pf-lede").first(), 1400, { exact: true }),
     }),
     ...line("A čísla u drobných ordinací jsou kromě praktiků zatím jen návrh k přepsání.", {

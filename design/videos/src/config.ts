@@ -72,6 +72,11 @@ export const config = {
     speed: num("ELEVENLABS_SPEED", 1),
     /** Speed up (or slow down) every clip after synthesis, pitch kept (ffmpeg atempo). eleven_v3 ignores `speed`. */
     tempo: num("DEMO_VOICE_TEMPO", 1),
+    /**
+     * "sentence": one request per sentence (re-voice one sentence alone). "scene": the whole scene in one request,
+     * cut into sentences by the character timestamps: one continuous read, natural intonation across sentences.
+     */
+    read: env("ELEVENLABS_READ", "sentence") as "sentence" | "scene",
     /** Send the neighbouring sentences (previous_text / next_text) so clips continue one read. */
     stitch: env("ELEVENLABS_STITCH", "1") === "1",
     /** Raw PCM: exact durations from the WAV header, works on every plan. */

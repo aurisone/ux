@@ -31,15 +31,14 @@ function split(text: string): string[] {
 }
 
 /**
- * One sentence (one or two beats): `text` is the caption, the voice reads it respelled; `stress` is read with
- * emphasis. `do` runs with the first beat, `hold` after the last.
+ * One sentence (one or two beats): `text` is the caption, the voice reads it respelled. `do` runs with the first
+ * beat, `hold` after the last.
  */
-export function line(text: string, beat: Omit<Beat, "say" | "caption"> & { stress?: string } = {}): Beat[] {
-  const { stress, do: action, hold } = beat;
+export function line(text: string, beat: Omit<Beat, "say" | "caption"> = {}): Beat[] {
+  const { do: action, hold } = beat;
   const parts = split(text);
   return parts.map((part, i) => {
-    let say = SPOKEN.reduce((t, [re, to]) => t.replace(re, to), part);
-    if (stress) say = say.replace(stress, stress.toUpperCase());
+    const say = SPOKEN.reduce((t, [re, to]) => t.replace(re, to), part);
     return { say, caption: part, ...(i === 0 && action ? { do: action } : {}), ...(i === parts.length - 1 && hold ? { hold } : {}) };
   });
 }

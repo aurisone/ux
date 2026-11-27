@@ -14,7 +14,7 @@ import { zaver } from "./99-zaver.ts";
  *   DASHBOARD_URL          the dashboard link with its ?key= (Notion page Business dashboard, blue callout)
  *   NOTION_DASHBOARD_PAGE  URL of that Notion page
  *   NOTION_STATE           Playwright storageState of a Notion login (scene 06)
- * Render with DEMO_MUSIC=off (the brief asks for no music).
+ * Render with DEMO_MUSIC=off (the brief asks for no music) and DEMO_VOICE_TEMPO=1.1 (the brief asks for under 4 min).
  */
 export const video: Video = {
   title: "Jak číst business dashboard",
