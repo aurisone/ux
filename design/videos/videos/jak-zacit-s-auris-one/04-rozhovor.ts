@@ -60,14 +60,15 @@ export const rozhovor: Scene = {
     },
     {
       say: "Audio nahrávky se mažou hned po přepisu.",
-      do: (s) => s.point(s.page.getByText("Audio nahrávky se mažou hned po přepisu", { exact: true }), 1200),
     },
     {
-      say: "Když rozhovor skončí, klikněte na Ukončit.",
+      say: "Když rozhovor skončí, klikněte na Ukončit a vygenerovat.",
       do: async (s) => {
-        await s.point(s.page.getByTestId("stop-recording"), 600);
+        await s.point(s.page.getByTestId("stop-and-generate"), 600);
         await s.wait(Math.max(0, CONSULTATION_MS - (Date.now() - recordingStartedAt)));
-        await s.click(s.page.getByTestId("stop-recording"), { ring: true });
+        await s.click(s.page.getByTestId("stop-and-generate"), { ring: true });
+        // The take ends only once the recording is stopped and the report page opened (closing earlier leaves it running).
+        await s.page.waitForURL(/\/report\//, { timeout: 60_000 });
         await s.wait(1500);
       },
     },

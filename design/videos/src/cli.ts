@@ -1,10 +1,10 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { freemem, platform, totalmem } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { ACCENTS, card } from "./brand.ts";
-import { OUT_DIR, config } from "./config.ts";
+import { OUT_DIR, ROOT, config } from "./config.ts";
 import { chapterCard, concatScenes, finishWithMusic, mediaSeconds, muxScene, musicTrack, takeSubtitles, writeSrt, type Subtitle } from "./media.ts";
 import { record, type Take } from "./record.ts";
 import type { Scene } from "./scene.ts";
@@ -84,6 +84,8 @@ async function main() {
   }
   if (flag("--scenes-only") || parts.length < 2) return console.log("Scenes muxed.");
 
+  if (config.style === "card") return cardFilm(selected, parts, prefixes.length ? "partial-demo" : slug);
+
   // Film: chapter cards between chapters, then padding + intro card + music + loudness.
   const tmp = join(OUT_DIR, "film-tmp");
   mkdirSync(tmp, { recursive: true });
@@ -140,3 +142,17 @@ main().catch((err: unknown) => {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
 });
+
+/** Card style: tools/compose.py frames, zooms and dissolves the scenes; then padding, intro card, music, loudness. */
+async function cardFilm(selected: Scene[], parts: { file: string; durationMs: number; subs: Subtitle[] }[], name: string) {
+  const joined = join(OUT_DIR, `${name}-joined.mp4`);
+  execFileSync("python3", [join(ROOT, "tools", "compose.py"), joined, ...selected.map((s) => join(OUT_DIR, s.id))], { stdio: "inherit" });
+  const starts = JSON.parse(readFileSync(`${joined}.json`, "utf8")) as { startMs: number }[];
+  const subs = parts.flatMap((p, i) => p.subs.map((s) => ({ ...s, startMs: s.startMs + starts[i].startMs, endMs: s.endMs + starts[i].startMs })));
+  const durationMs = Math.round((mediaSeconds(joined) ?? 0) * 1000);
+  const intro = join(OUT_DIR, "intro.png");
+  await renderStill(card({ title: video.title, centerLogo: true }), intro);
+  finishWithMusic({ video: joined, durationMs, subs, srt: join(OUT_DIR, `${name}.srt`), out: join(OUT_DIR, `${name}.mp4`), music: musicTrack(), intro });
+  for (const f of [joined, `${joined}.json`, intro]) rmSync(f, { force: true });
+  console.log(`[film] out/${slug}/${name}.mp4 (+ .srt). Next: npm run check -- out/${slug}/${name}.mp4 --cues`);
+}

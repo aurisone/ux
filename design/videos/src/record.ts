@@ -25,6 +25,8 @@ export interface Take {
   cues: Cue[];
   voice?: string;
   title?: string;
+  /** A full-screen card (intro/outro): the compositor shows it edge to edge, not inside the app card. */
+  bleed?: boolean;
   viewport?: { width: number; height: number };
   focus?: Stage["focus"];
 }
@@ -119,7 +121,7 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
     const outMs = cast.now();
     const frames = await cast.stop();
     if (!frames.length) throw new Error("Screencast produced no frames");
-    return { frames, inMs, outMs, cues, title: scene.untitled ? undefined : scene.title, viewport: config.viewport, focus: stage.focus };
+    return { frames, inMs, outMs, cues, title: scene.untitled ? undefined : scene.title, bleed: !!(scene.untitled && scene.noCursor), viewport: config.viewport, focus: stage.focus };
   } finally {
     await browser.close();
   }

@@ -84,7 +84,7 @@ def wrap(words, width):
     return lines
 
 
-def caption(layer, text, progress):
+def caption(layer, text, progress, bottom):
     """Navy pill; spoken words beige, the current word yellow, the rest dimmed."""
     words = text.split()
     total = sum(len(w) + 1 for w in words)
@@ -92,7 +92,7 @@ def caption(layer, text, progress):
     lh, pad_x, pad_y = 41, 30, 14
     width = max(CAP_FONT.getlength(" ".join(l)) for l in lines) + 2 * pad_x
     height = lh * len(lines) + 2 * pad_y
-    x0, y0 = (W - width) / 2, CARD[1] + CARD[3] - height - 28
+    x0, y0 = (W - width) / 2, bottom - height
     d = ImageDraw.Draw(layer)
     d.rounded_rectangle((x0, y0, x0 + width, y0 + height), 18, fill=NAVY + (242,))
     said, n = progress * total, 0
@@ -144,6 +144,11 @@ class Scene:
         """RGBA layer (everything but the background) for frame i."""
         t = i / FPS
         src = self.source(t)
+        if self.take.get("bleed"):
+            out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            out.paste(src.resize((W, H), Image.BICUBIC), (0, 0))
+            self.captions(out, t, H - 40)
+            return out
         z, cx, cy = self.cam[min(i, self.n - 1)]
         w, h = src.width / z, src.height / z
         view = src.resize(CARD[2:], Image.BICUBIC, box=(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
@@ -151,11 +156,14 @@ class Scene:
         out.paste(view, CARD[:2], mask)
         if self.take.get("title"):
             ImageDraw.Draw(out).text((CARD[0] + 4, 44), self.take["title"], font=TITLE_FONT, fill=NAVY + (255,))
+        self.captions(out, t, CARD[1] + CARD[3] - 28)
+        return out
+
+    def captions(self, out, t, bottom):
         for a, b, text in self.cues:
             if a - 0.05 <= t < b + 0.35:
-                caption(out, text, min(1, max(0, (t - a) / max(b - a, 0.01))))
+                caption(out, text, min(1, max(0, (t - a) / max(b - a, 0.01))), bottom)
                 break
-        return out
 
 
 def blend(bg, layer, scale=1.0, blur=0.0, alpha=1.0):
@@ -195,6 +203,11 @@ def main():
                 blend(frame, nxt.layer(f, mask, shade), scale=1.04 - 0.04 * e, blur=14 * (1 - e), alpha=e)
                 enc.stdin.write(frame.convert("RGB").tobytes())
         print(f"[compose] {os.path.basename(sc.dir)}", flush=True)
+    starts, t = [], 0.0
+    for k, sc in enumerate(scenes):
+        starts.append({"id": os.path.basename(sc.dir.rstrip("/")), "startMs": round(t * 1000)})
+        t += sc.n / FPS - (FADE_S if k + 1 < len(scenes) else 0)
+    json.dump(starts, open(out + ".json", "w"))
     enc.stdin.close()
     enc.wait()
     # Audio: scenes back to back, each but the first starting FADE_S early (inside the previous scene's silent tail).
