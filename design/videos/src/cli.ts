@@ -79,8 +79,8 @@ async function main() {
     const file = join(OUT_DIR, `${s.id}.mp4`);
     if (!(flag("--concat-only") && existsSync(file))) muxScene(take, join(dir, "frames.ffconcat"), srt, file);
     parts.push({ file, durationMs: take.outMs - take.inMs, subs });
-    // Raw frames are ~30-40 MB per scene; keep them only for --mux-only experiments.
-    if (process.env.DEMO_KEEP_FRAMES !== "1") rmSync(join(dir, "frames"), { recursive: true, force: true });
+    // Raw frames are ~30-40 MB per scene; kept for the card compositor and --mux-only experiments.
+    if (process.env.DEMO_KEEP_FRAMES !== "1" && config.style !== "card") rmSync(join(dir, "frames"), { recursive: true, force: true });
   }
   if (flag("--scenes-only") || parts.length < 2) return console.log("Scenes muxed.");
 

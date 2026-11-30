@@ -33,6 +33,10 @@ export const config = {
   output: { width: num("DEMO_WIDTH", 1920), height: num("DEMO_HEIGHT", 1080) },
   /** Device scale factor: the page is laid out at output / scale CSS px and captured at full output size (1.25 = 125 % zoom). */
   scale: num("DEMO_SCALE", 1),
+  /** Capture at this multiple of the output size (sharp zoom-ins in the card style); the viewport stays the same. */
+  capture: num("DEMO_CAPTURE", 1),
+  /** "card": no captions/lower-third in the page; tools/compose.py frames the app on the brand background instead. */
+  style: env("DEMO_STYLE", ""),
   /** CSS viewport the app is laid out in. */
   get viewport() {
     return { width: Math.round(this.output.width / this.scale), height: Math.round(this.output.height / this.scale) };

@@ -26,7 +26,7 @@ export async function startScreencast(page: Page, dir: string) {
     writeFileSync(file, Buffer.from(data, "base64"));
     frames.push({ file, atMs: metadata.timestamp ? metadata.timestamp * 1000 - t0 : Date.now() - t0 });
   });
-  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 88, maxWidth: config.output.width, maxHeight: config.output.height, everyNthFrame: 1 });
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 88, maxWidth: config.output.width * config.capture, maxHeight: config.output.height * config.capture, everyNthFrame: 1 });
   return {
     now: () => Date.now() - t0,
     async stop(): Promise<Frame[]> {

@@ -24,6 +24,9 @@ export interface Take {
   outMs: number;
   cues: Cue[];
   voice?: string;
+  title?: string;
+  viewport?: { width: number; height: number };
+  focus?: Stage["focus"];
 }
 
 const LEAD_IN_MS = 500;
@@ -52,7 +55,7 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
   // The app hears this WAV as the microphone (dictation, recorded consultations).
   const audio = scene.audio ?? process.env.DEMO_FAKE_AUDIO;
   const mic = audio ? ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${audio}%noloop`] : [];
-  const browser = await chromium.launch({ channel: config.channel || undefined, executablePath: config.executablePath, headless: config.headless, args: [`--window-size=${width},${height}`, ...mic] });
+  const browser = await chromium.launch({ channel: config.channel || undefined, executablePath: config.executablePath, headless: config.headless, args: [`--window-size=${width},${height}`, `--force-device-scale-factor=${config.scale * config.capture}`, ...mic] });
   try {
     // Playwright's request API ignores HTTPS_PROXY; sign-in and route warming go through it.
     const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined;
@@ -60,7 +63,7 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
       proxy,
       permissions: ["clipboard-read", "clipboard-write", ...(audio ? ["microphone"] : [])],
       viewport: config.viewport,
-      deviceScaleFactor: config.scale,
+      deviceScaleFactor: config.scale * config.capture,
       storageState: scene.storageState,
       // The overlay must also load on third-party pages with a strict CSP.
       bypassCSP: true,
@@ -89,6 +92,7 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
     if (scene.start !== HERE && page.url() !== stage.url(scene.start)) await stage.goto(scene.start);
     if (scene.noCursor) await page.evaluate(() => window.__demo?.cursor(false));
     const cast = await startScreencast(page, join(workDir, "frames"));
+    stage.clock = cast.now;
 
     await page.mouse.move(width * 0.62, height * 0.45);
     if (!scene.untitled) await stage.lowerThird(scene.title, scene.subtitle, scene.titleAt);
@@ -115,7 +119,7 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
     const outMs = cast.now();
     const frames = await cast.stop();
     if (!frames.length) throw new Error("Screencast produced no frames");
-    return { frames, inMs, outMs, cues };
+    return { frames, inMs, outMs, cues, title: scene.untitled ? undefined : scene.title, viewport: config.viewport, focus: stage.focus };
   } finally {
     await browser.close();
   }

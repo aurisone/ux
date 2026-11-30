@@ -43,3 +43,10 @@ Patches 1–7 from the prototype demo-video, plus: `DEMO_VIDEO` (several films, 
 (`Scene.audio`), clipboard permission, `HERE` start, `Scene.noCursor`, brand cards and Bagoss captions.
 Brand: logo in `assets/brand/`; Bagoss Standard is read from an auris-app checkout (`AURIS_APP_DIR`) and must never be
 committed here (licensed font, public repo). Secrets only from the environment: `ELEVENLABS_API_KEY`, `AURIS_DEMO_EMAIL`, `AURIS_DEMO_PASSWORD`.
+
+## Card style (preview)
+
+`DEMO_STYLE=card DEMO_CAPTURE=1.5 npm run render -- 03 07 --scenes-only` records without captions in the page and keeps
+the frames plus focus marks (rings, hovers, clicks); `python3 tools/compose.py out/<slug>/<file>.mp4 out/<slug>/<scene> …`
+then frames the app in a rounded card on the lavender background, zooms the camera to each focus mark, writes the
+scene title top-left, draws karaoke captions and blur-dissolves between scenes.

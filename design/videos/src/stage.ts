@@ -16,6 +16,7 @@ const OVERLAY_OPTS: OverlayOptions = {
   brand: config.brandRgb,
   // Top-right (scenes use titleAt "top"): clear of the V6 rail on the left and the composer at the bottom.
   lt: { left: config.viewport.width - 470, bottom: 150, top: 22 },
+  bare: config.style === "card",
 };
 
 /**
@@ -43,7 +44,16 @@ export class Stage {
   private captionText = "";
   private captionAt = 0;
 
+  /** Where the viewer's eye goes and when (CSS px, ms on the screencast clock): the compositor zooms there. */
+  readonly focus: { ms: number; x: number; y: number; width: number; height: number }[] = [];
+  /** Screencast clock, set once recording starts. */
+  clock?: () => number;
+
   constructor(readonly page: Page) {}
+
+  private mark(r: Rect) {
+    if (this.clock) this.focus.push({ ms: this.clock(), x: r.x, y: r.y, width: r.width, height: r.height });
+  }
 
   /** HTTP client sharing the scene's cookies (API calls made off camera). */
   get request() {
@@ -94,6 +104,7 @@ export class Stage {
   /** Outline one block, `pad` px outside it (6-10; default 8), or clear with null. */
   async ring(target: Locator | null, opts: { exact?: boolean; pad?: number } = {}) {
     const block = target ? await this.block(target, opts.exact) : null;
+    if (block) this.mark(block);
     await this.page.evaluate(({ b, pad }) => window.__demo?.ring(b, "el", b ? { pad, radius: b.radius } : undefined), {
       b: block,
       pad: Math.min(10, Math.max(6, opts.pad ?? 8)),
@@ -199,6 +210,7 @@ export class Stage {
 
   async hover(target: Locator, holdMs = 600) {
     const box = await this.reveal(target, "hover()");
+    this.mark(box);
     await this.glideTo(box.x + box.width / 2, box.y + box.height / 2);
     await sleep(holdMs);
   }
@@ -206,6 +218,7 @@ export class Stage {
   /** Glide, settle, press (cursor dips, ripple), click. */
   async click(target: Locator, { ring = false }: { ring?: boolean } = {}) {
     const box = await this.reveal(target, "click()");
+    this.mark(box);
     if (ring) await this.ring(target, { exact: true });
     await this.glideTo(box.x + box.width / 2, box.y + box.height / 2);
     await sleep(SETTLE_MS + (ring ? 350 : 0));

@@ -21,6 +21,8 @@ export interface OverlayOptions {
   brand: string;
   /** Lower-third position: keep it clear of the sidebar footer and the key UI. */
   lt: { left: number; bottom: number; top: number };
+  /** Captions and lower-third are drawn later by the compositor (card style). */
+  bare?: boolean;
 }
 
 export interface OverlayApi {
@@ -97,6 +99,7 @@ export function installOverlay(opts: OverlayOptions) {
       .lt span:empty { display: none; }
       .curtain { position: fixed; inset: 0; background: #f6f5f3; opacity: 0; transition: opacity 120ms ease-in; }
       .curtain.on { opacity: 1; }
+      ${opts.bare ? ".caption, .lt { display: none !important; }" : ""}
       :host(.nocursor) .cursor, :host(.nocursor) .halo,
       :host(.hidden) .cursor, :host(.hidden) .halo, :host(.hidden) .ring, :host(.hidden) .caption, :host(.hidden) .lt { display: none; }
     </style>
