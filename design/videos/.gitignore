@@ -1,0 +1,6 @@
+node_modules/
+out/
+.cache/
+tools/bin/
+package-lock.json
+assets/music/*.mp3
