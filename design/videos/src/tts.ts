@@ -19,6 +19,8 @@ import { plain } from "./narration.ts";
 export interface Clip {
   file: string;
   durationMs: number;
+  /** Word timings in the clip (whole-scene reads only): karaoke captions follow the real voice. */
+  words?: { startMs: number; endMs: number }[];
 }
 interface Context {
   previous?: string;
@@ -111,16 +113,15 @@ export async function voice(scenes: string[][]): Promise<Map<string, Clip>> {
 }
 
 /**
- * Each scene read in ONE request (/with-timestamps), then cut into one clip per sentence halfway through the pause
- * between them. Cached per scene: changing one sentence re-voices its whole scene.
+ * Each scene read in ONE request (/with-timestamps) and cached whole (audio + character timings), then cut into one
+ * clip per sentence just before the next sentence's first sound: the pause after a sentence stays with it, so a
+ * beat's action starts together with its words. Each clip carries its word timings (karaoke captions). Changing one
+ * sentence re-voices its whole scene; changing the cut re-cuts the cache for free.
  */
 async function voiceScenes(scenes: string[][]): Promise<Map<string, Clip>> {
   const t = config.tts;
-  const files = (says: string[]) => {
-    const key = createHash("sha256").update(`${elevenlabs.cacheKey()}|scene\n${says.join("\n")}`).digest("hex").slice(0, 24);
-    return says.map((_, i) => join(dir, `scene-${key}-${i}.wav`));
-  };
-  const missing = scenes.filter((says) => files(says).some((f) => !existsSync(f)));
+  const base = (says: string[]) => join(dir, `scene-${createHash("sha256").update(`${elevenlabs.cacheKey()}|scene\n${says.join("\n")}`).digest("hex").slice(0, 24)}`);
+  const missing = scenes.filter((says) => !existsSync(`${base(says)}.json`));
   const chars = missing.reduce((n, says) => n + says.join(" ").length, 0);
   if (chars > t.maxChars) throw new Error(`Spend cap: ${chars} new characters > ELEVENLABS_MAX_CHARS=${t.maxChars}.`);
   console.log(`[tts] elevenlabs, whole scenes: ${scenes.length} scenes, ${missing.length} new (${chars} chars)`);
@@ -132,18 +133,39 @@ async function voiceScenes(scenes: string[][]): Promise<Map<string, Clip>> {
       body: JSON.stringify({ text, model_id: t.model, language_code: t.language, seed: t.seed, voice_settings: { stability: t.stability, similarity_boost: t.similarity } }),
     });
     if (!res.ok) throw new Error(`ElevenLabs TTS failed: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
-    const body = (await res.json()) as { audio_base64: string; alignment: { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] } };
-    const pcm = Buffer.from(body.audio_base64, "base64");
-    const { characters: chs, character_start_times_seconds: st, character_end_times_seconds: en } = body.alignment;
-    if (chs.join("") !== text) throw new Error("ElevenLabs alignment does not match the text; cannot cut the scene");
-    // Sentence i spans [from_i, to_i) in `text`; cut halfway between its last character and the next one's first.
-    const spans = says.reduce<[number, number][]>((acc, s) => [...acc, [acc.length ? acc[acc.length - 1][1] + 1 : 0, (acc.length ? acc[acc.length - 1][1] + 1 : 0) + s.length]], []);
-    const total = pcm.length / 2 / t.sampleRate;
-    const cuts = [Math.max(0, st[0] - 0.05), ...spans.slice(1).map(([from], i) => (en[spans[i][1] - 1] + st[from]) / 2), total];
-    const sample = (sec: number) => Math.round(sec * t.sampleRate) * 2;
-    files(says).forEach((f, i) => writeFileSync(f, pcmToWav(pcm.subarray(sample(cuts[i]), sample(cuts[i + 1])), t.sampleRate)));
+    const body = (await res.json()) as { audio_base64: string; alignment: Alignment };
+    if (body.alignment.characters.join("") !== text) throw new Error("ElevenLabs alignment does not match the text; cannot cut the scene");
+    writeFileSync(`${base(says)}.wav`, pcmToWav(Buffer.from(body.audio_base64, "base64"), t.sampleRate));
+    writeFileSync(`${base(says)}.json`, JSON.stringify(body.alignment));
   }
-  return new Map(scenes.flatMap((says) => files(says).map((f, i) => [says[i], withTempo(f)] as const)));
+  return new Map(scenes.flatMap((says) => cutScene(says, base(says)).map((clip, i) => [says[i], clip] as const)));
+}
+
+interface Alignment {
+  characters: string[];
+  character_start_times_seconds: number[];
+  character_end_times_seconds: number[];
+}
+
+/** Sentence clips (sped up if DEMO_VOICE_TEMPO) with word timings in ms from the clip start. */
+function cutScene(says: string[], base: string): Clip[] {
+  const { sampleRate, tempo } = config.tts;
+  const { character_start_times_seconds: st, character_end_times_seconds: en } = JSON.parse(readFileSync(`${base}.json`, "utf8")) as Alignment;
+  const pcm = readFileSync(`${base}.wav`).subarray(44);
+  const total = pcm.length / 2 / sampleRate;
+  let from = 0;
+  const spans = says.map((s) => [from, (from += s.length + 1) - 1] as const);
+  const cuts = [Math.max(0, st[0] - 0.05), ...spans.slice(1).map(([a], i) => Math.max(en[spans[i][1] - 1] + 0.02, st[a] - 0.08)), total];
+  const sample = (sec: number) => Math.round(sec * sampleRate) * 2;
+  return says.map((say, i) => {
+    const file = `${base}-c2-${i}.wav`;
+    if (!existsSync(file)) writeFileSync(file, pcmToWav(pcm.subarray(sample(cuts[i]), sample(cuts[i + 1])), sampleRate));
+    const words = [...say.matchAll(/\S+/g)].map((m) => {
+      const a = spans[i][0] + m.index!;
+      return { startMs: Math.round(((st[a] - cuts[i]) * 1000) / tempo), endMs: Math.round(((en[a + m[0].length - 1] - cuts[i]) * 1000) / tempo) };
+    });
+    return { ...withTempo(file), words };
+  });
 }
 
 /** The cached clip, or its sped-up copy (cached next to it) when DEMO_VOICE_TEMPO is set. */

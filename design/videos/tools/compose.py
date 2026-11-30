@@ -19,7 +19,8 @@ BEIGE = (250, 247, 244)
 YELLOW = (251, 231, 157)
 CARD = (150, 132, 1620, 911)  # x, y, w, h  (16:9)
 RADIUS = 26
-ZOOM_MAX = 1.75
+ZOOM_MAX = float(os.environ.get("DEMO_ZOOM_MAX", "1.2"))  # gentle; 1 = no zoom
+SMALL = 0.3                   # zoom only to targets smaller than this share of the frame width and height
 HOLD_MS = 2600                # a focus mark keeps the camera this long unless a newer one comes
 BRIDGE_MS = 2500              # ...or until the next mark, if it comes within HOLD_MS + BRIDGE_MS
 LEAD_MS = 180                 # the camera starts moving slightly before the action
@@ -59,9 +60,8 @@ def camera(take, n_frames, fw, fh):
         if j >= 0 and (t - times[j] < HOLD_MS or near_next):
             m = marks[j][1]
             rw, rh = m["width"] * k, m["height"] * k
-            z = max(1.0, min(ZOOM_MAX, 0.5 * fw / max(rw, 1), 0.5 * fh / max(rh, 1)))
-            if z < 1.15:
-                z = 1.0
+            small = rw < SMALL * fw and rh < SMALL * fh
+            z = max(1.0, min(ZOOM_MAX, 0.5 * fw / max(rw, 1), 0.5 * fh / max(rh, 1))) if small else 1.0
             cx, cy = (m["x"] + m["width"] / 2) * k, (m["y"] + m["height"] / 2) * k
         targets.append((z, cx, cy))
     out = []
@@ -84,10 +84,9 @@ def wrap(words, width):
     return lines
 
 
-def caption(layer, text, progress, bottom):
-    """Navy pill; spoken words beige, the current word yellow, the rest dimmed."""
+def caption(layer, text, current, bottom):
+    """Navy pill; spoken words beige, the current word (index) yellow, the rest dimmed."""
     words = text.split()
-    total = sum(len(w) + 1 for w in words)
     lines = wrap(words, 1180)
     lh, pad_x, pad_y = 41, 30, 14
     width = max(CAP_FONT.getlength(" ".join(l)) for l in lines) + 2 * pad_x
@@ -95,14 +94,28 @@ def caption(layer, text, progress, bottom):
     x0, y0 = (W - width) / 2, bottom - height
     d = ImageDraw.Draw(layer)
     d.rounded_rectangle((x0, y0, x0 + width, y0 + height), 18, fill=NAVY + (242,))
-    said, n = progress * total, 0
+    n = 0
     for li, line in enumerate(lines):
         x = (W - CAP_FONT.getlength(" ".join(line))) / 2
         for w in line:
-            start, n = n, n + len(w) + 1
-            col = YELLOW + (255,) if start <= said < n else BEIGE + ((255,) if n <= said else (150,))
+            col = YELLOW + (255,) if n == current else BEIGE + ((255,) if n < current else (150,))
+            n += 1
             d.text((x, y0 + pad_y + li * lh), w, font=CAP_FONT, fill=col)
             x += CAP_FONT.getlength(w + " ")
+
+
+def current_word(text, timed, ms, dur_ms):
+    """Index of the word being said: the voice's word timings when the caption has the same words as the voice
+    (a respelled word such as a URL changes the count), else an estimate by word length."""
+    words = text.split()
+    if timed and len(timed) == len(words):
+        return sum(1 for w in timed if w["startMs"] <= ms) - 1 if ms < timed[-1]["endMs"] + 150 else len(words)
+    said, n = max(0.0, ms / max(dur_ms, 1)) * sum(len(w) + 1 for w in words), 0
+    for i, w in enumerate(words):
+        n += len(w) + 1
+        if said < n:
+            return i
+    return len(words)
 
 
 def card_mask():
@@ -129,7 +142,7 @@ class Scene:
         self.n = int(round(self.dur * FPS))
         fw, fh = Image.open(self.frames[0][1]).size
         self.cam = camera(t, self.n, fw, fh)
-        self.cues = [((c["startMs"] - t["inMs"]) / 1000, (c["endMs"] - t["inMs"]) / 1000, c["text"]) for c in t["cues"]]
+        self.cues = [((c["startMs"] - t["inMs"]) / 1000, (c["endMs"] - t["inMs"]) / 1000, c["text"], c["clip"].get("words")) for c in t["cues"]]
         self.audio = d.rstrip("/") + ".mp4"
         self._img = (None, None)
 
@@ -160,9 +173,9 @@ class Scene:
         return out
 
     def captions(self, out, t, bottom):
-        for a, b, text in self.cues:
+        for a, b, text, timed in self.cues:
             if a - 0.05 <= t < b + 0.35:
-                caption(out, text, min(1, max(0, (t - a) / max(b - a, 0.01))), bottom)
+                caption(out, text, current_word(text, timed, (t - a) * 1000, (b - a) * 1000), bottom)
                 break
 
 
