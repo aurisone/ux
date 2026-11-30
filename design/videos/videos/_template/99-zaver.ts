@@ -7,6 +7,6 @@ export const zaver: Scene = {
   untitled: true,
   noCursor: true,
   start: "/__outro",
-  prepare: (s) => s.serve("/__outro", card({ title: "app.auris.one", subtitle: "support@aurisone.com" })),
+  prepare: (s) => s.serve("/__outro", card({ title: "app.auris.one", subtitle: "support@aurisone.com", animate: true })),
   beats: [{ say: "Další návody najdete v aplikaci v sekci Nápověda.", hold: 1200 }],
 };

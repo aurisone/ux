@@ -26,6 +26,7 @@ export const zprava: Scene = {
     },
     {
       say: "Vždy ji zkontrolujte, hlavně dávkování a čísla.",
+      check: "Zkontrolovat",
       do: async (s) => {
         await s.reveal(section(s, /^Th\. \+ Dop\./));
         await s.ring(section(s, /^Th\. \+ Dop\./));
@@ -40,6 +41,7 @@ export const zprava: Scene = {
     },
     {
       say: "U sekce klikněte na Upravit hlasem a řekněte, co chcete změnit, třeba: posuň alergie na začátek.",
+      check: "Upravit hlasem",
       caption: "U sekce klikněte na Upravit hlasem a řekněte, co chcete změnit, třeba: „Posuň alergie na začátek.“",
       do: async (s) => {
         await s.click(s.page.getByRole("button", { name: "Upravit hlasem" }).first(), { ring: true });
@@ -56,6 +58,7 @@ export const zprava: Scene = {
     },
     {
       say: "Když se vám úprava osvědčí, uložte ji jako předvolbu a příště ji použijete jedním kliknutím.",
+      check: "Uložit předvolbu",
       do: async (s) => {
         await s.click(s.page.getByRole("button", { name: "Uložit jako předvolbu" }).first(), { ring: true });
         await s.wait(1200);

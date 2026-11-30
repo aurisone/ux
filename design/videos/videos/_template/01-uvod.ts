@@ -7,6 +7,6 @@ export const uvod: Scene = {
   untitled: true,
   noCursor: true,
   start: "/__intro",
-  prepare: (s) => s.serve("/__intro", card({ kicker: "Návod", title: "Název funkce", centerLogo: true })),
+  prepare: (s) => s.serve("/__intro", card({ kicker: "Návod", title: "Název funkce", centerLogo: true, animate: true })),
   beats: [{ say: "Jedna věta: k čemu funkce je a co si z videa odnesete.", hold: 300 }],
 };

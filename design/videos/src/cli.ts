@@ -146,13 +146,21 @@ main().catch((err: unknown) => {
 /** Card style: tools/compose.py frames, zooms and dissolves the scenes; then padding, intro card, music, loudness. */
 async function cardFilm(selected: Scene[], parts: { file: string; durationMs: number; subs: Subtitle[] }[], name: string) {
   const joined = join(OUT_DIR, `${name}-joined.mp4`);
+  // Look of each scene from the current scene code (title, step, checklist): restyling needs no re-recording.
+  const steps = selected.filter((s) => !(s.untitled && s.noCursor));
+  for (const s of selected) {
+    const take = JSON.parse(readFileSync(join(OUT_DIR, s.id, "take.json"), "utf8")) as Take;
+    const checks = s.beats.flatMap((b, i) => (b.check && take.cues[i] ? [{ text: b.check, at: (take.cues[i].startMs - take.inMs) / 1000 }] : []));
+    const step = steps.indexOf(s) + 1;
+    const style = { title: s.untitled ? undefined : s.title, bleed: !!(s.untitled && s.noCursor), step: step ? [step, steps.length] : undefined, checks };
+    writeFileSync(join(OUT_DIR, s.id, "style.json"), JSON.stringify(style));
+  }
   execFileSync("python3", [join(ROOT, "tools", "compose.py"), joined, ...selected.map((s) => join(OUT_DIR, s.id))], { stdio: "inherit" });
   const starts = JSON.parse(readFileSync(`${joined}.json`, "utf8")) as { startMs: number }[];
   const subs = parts.flatMap((p, i) => p.subs.map((s) => ({ ...s, startMs: s.startMs + starts[i].startMs, endMs: s.endMs + starts[i].startMs })));
   const durationMs = Math.round((mediaSeconds(joined) ?? 0) * 1000);
-  const intro = join(OUT_DIR, "intro.png");
-  await renderStill(card({ title: video.title, centerLogo: true }), intro);
-  finishWithMusic({ video: joined, durationMs, subs, srt: join(OUT_DIR, `${name}.srt`), out: join(OUT_DIR, `${name}.mp4`), music: musicTrack(), intro });
-  for (const f of [joined, `${joined}.json`, intro]) rmSync(f, { force: true });
+  // No still intro card: the film's own first scene is an animated card.
+  finishWithMusic({ video: joined, durationMs, subs, srt: join(OUT_DIR, `${name}.srt`), out: join(OUT_DIR, `${name}.mp4`), music: musicTrack() });
+  for (const f of [joined, `${joined}.json`]) rmSync(f, { force: true });
   console.log(`[film] out/${slug}/${name}.mp4 (+ .srt). Next: npm run check -- out/${slug}/${name}.mp4 --cues`);
 }

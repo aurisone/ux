@@ -17,6 +17,8 @@ export const funkce: Scene = {
     },
     {
       say: "Co se stane po kliknutí a na co si dát pozor.",
+      // Card style: a checklist item beside the card, ticked when this sentence starts (2-4 per scene, or none).
+      check: "Kopírovat",
       do: (s) => s.click(s.page.getByRole("button", { name: "Kopírovat" }), { ring: true }),
       hold: 400,
     },

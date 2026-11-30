@@ -14,6 +14,8 @@ export interface Beat {
   do?: (stage: Stage) => Promise<void>;
   /** Extra hold after the voice ends, ms. */
   hold?: number;
+  /** Card style: a checklist item shown beside the card, ticked when this sentence starts (2-4 per scene). */
+  check?: string;
 }
 
 export interface Scene {

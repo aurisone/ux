@@ -7,7 +7,7 @@ export const uvod: Scene = {
   untitled: true,
   noCursor: true,
   start: "/__intro",
-  prepare: (s) => s.serve("/__intro", card({ title: "Jak začít s Auris One", centerLogo: true })),
+  prepare: (s) => s.serve("/__intro", card({ title: "Jak začít s Auris One", centerLogo: true, animate: true })),
   beats: [
     { say: "Dobrý den, vítejte v Auris One." },
     { say: "Za tři minuty si společně vytvoříme první lékařskou zprávu." },
