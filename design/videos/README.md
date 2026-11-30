@@ -1,9 +1,10 @@
 # Auris One app videos
 
 Narrated Czech videos of the real app (app.auris.one): onboarding films, feature tutorials, manual clips.
-Playwright records each scene, ElevenLabs voices one sentence per beat (cached, so a wording change re-voices one
-sentence), ffmpeg adds brand chapter cards, captions and a music bed. Scenes are code, so a UI change re-records
-only the affected scenes. The agent workflow is the `auris-app-video` skill (aurisone/skills).
+Playwright records each scene, ElevenLabs reads each scene in one take and the kit cuts it into sentence clips
+(cached, so a wording change re-voices one scene), ffmpeg adds brand chapter cards, captions and a music bed.
+Scenes are code, so a UI change re-records only the affected scenes. The agent workflow is the
+`auris-app-video` skill (aurisone/skills).
 
 ```
 videos/<slug>/            one film: index.ts (`export const video = { title, scenes }`) + scene files
