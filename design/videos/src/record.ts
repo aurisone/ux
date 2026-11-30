@@ -34,7 +34,7 @@ export interface Take {
 const LEAD_IN_MS = 500;
 /** Scene `start` that keeps the page where `prepare` left it (e.g. the newest visit, whose id is not known up front). */
 export const HERE = "*";
-const TAIL_MS = 600;
+const TAIL_MS = 800;
 
 /** Chrome's WebAuthn virtual authenticator: a platform passkey that verifies without a prompt (Face ID stand-in). */
 async function addVirtualAuthenticator(page: Page) {

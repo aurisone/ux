@@ -16,8 +16,8 @@ const APP_DIR = [process.env.AURIS_APP_DIR, `${homedir()}/auris-app`, new URL(".
 if (!APP_DIR) throw new Error("Bagoss fonts not found: set AURIS_APP_DIR to an auris-app checkout (src/assets/fonts)");
 const font = (weight: number, file: string) =>
   `@font-face{font-family:Bagoss;font-weight:${weight};src:url(data:font/ttf;base64,${readFileSync(`${APP_DIR}/src/assets/fonts/BagossStandard-${file}.ttf`).toString("base64")})}`;
-const FONTS = [font(100, "Thin"), font(300, "Light"), font(400, "Regular")].join("");
-const LOGO = readFileSync(new URL("../assets/brand/logo.svg", import.meta.url), "utf8").replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, "");
+export const FONTS = [font(100, "Thin"), font(300, "Light"), font(400, "Regular"), font(500, "Medium")].join("");
+export const LOGO = readFileSync(new URL("../assets/brand/logo.svg", import.meta.url), "utf8").replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, "");
 
 /** Full-frame card in the guidelines' layout: big thin headline left, a navy rule near the bottom with the logo at its end. */
 export function card(opts: { background?: string; kicker?: string; title: string; subtitle?: string; centerLogo?: boolean; animate?: boolean }) {

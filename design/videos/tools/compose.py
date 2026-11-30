@@ -24,14 +24,13 @@ CARD = (150, 132, 1620, 911)  # x, y, w, h  (16:9)
 CARD_SIDE = (110, 150, 1264, 711)  # narrower card when a checklist sits beside it
 LIST_X, LIST_DY = 1440, 74
 RADIUS = 26
-ZOOM_MAX = float(os.environ.get("DEMO_ZOOM_MAX", "1.2"))  # gentle; 1 = no zoom
+ZOOM_MAX = float(os.environ.get("DEMO_ZOOM_MAX", "1"))  # 1 = no zoom (the user found zooming distracting)
 SMALL = 0.3                   # zoom only to targets smaller than this share of the frame width and height
 HOLD_MS = 2600                # a focus mark keeps the camera this long unless a newer one comes
 BRIDGE_MS = 2500              # ...or until the next mark, if it comes within HOLD_MS + BRIDGE_MS
 LEAD_MS = 180                 # the camera starts moving slightly before the action
 TAU_S = 0.2                   # two cascaded smoothers: an S-shaped, ~0.7 s camera move
-FADE_S = 0.5                  # overlap of two scenes (the old one leaves, the new one starts arriving)
-BREATH = 0.018                # a still card slowly drifts in by this much over the scene
+FADE_S = 0.7                  # overlap of two scenes (the old one leaves, the new one starts arriving)
 
 APP = os.environ.get("AURIS_APP_DIR") or next(
     d for d in [os.path.expanduser("~/auris-app"), os.path.join(os.path.dirname(__file__), "../../../../auris-app")]
@@ -231,7 +230,10 @@ class Scene:
         src = self.source(t)
         out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         if self.style.get("bleed"):
-            out.paste(src.resize((W, H), Image.BICUBIC), (0, 0))  # the card page animates itself
+            # A full-screen page slides up into place (its own content then animates itself).
+            p = ease_out(phase(t, 0.0, 0.7))
+            full = src.resize((W, H), Image.BICUBIC).convert("RGBA")
+            out.alpha_composite(with_alpha(full, clamp01(p * 1.6)), (0, int(H * 0.18 * (1 - p)))) if p < 1 else out.paste(full, (0, 0))
             self.captions(out, t, H - 40, W / 2, 1180)
             return out
         x, y, w, h = self.rect
@@ -239,17 +241,16 @@ class Scene:
             p = ease_out(phase(t, 0.0, 0.55))
             out.alpha_composite(with_alpha(self.title, p), (x + 4, int(38 + 46 * (1 - p))))
         z, cx, cy = self.cam[min(i, self.n - 1)]
-        z *= 1 + BREATH * t / max(self.dur, 1)
         cw, ch = src.width / z, src.height / z
         cx, cy = min(max(cx, cw / 2), src.width - cw / 2), min(max(cy, ch / 2), src.height - ch / 2)
         sprite = self.shade.copy()
         sprite.paste(src.resize((w, h), Image.BICUBIC, box=(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)), (M, M), self.mask)
-        p = phase(t, 0.12, 0.8)
-        if p < 1:  # arrives from below with a soft overshoot
+        p = phase(t, 0.15, 0.95)
+        if p < 1:  # arrives from the right and below with a soft overshoot
             sc = 0.94 + 0.06 * ease_back(p)
             sprite = with_alpha(sprite.resize((round(sprite.width * sc), round(sprite.height * sc)), Image.BILINEAR), ease_out(clamp01(p * 1.7)))
-        sx = x - M + ((w + 2 * M) - sprite.width) // 2
-        sy = y - M + ((h + 2 * M) - sprite.height) // 2 + int(70 * (1 - ease_out(p)))
+        sx = x - M + ((w + 2 * M) - sprite.width) // 2 + int(220 * (1 - ease_out(p)))
+        sy = y - M + ((h + 2 * M) - sprite.height) // 2 + int(60 * (1 - ease_out(p)))
         out.alpha_composite(sprite, (sx, sy)) if sx >= 0 and sy >= 0 else out.paste(sprite, (sx, sy), sprite)
         if self.checks:
             draw_checklist(out, self.checks, t, 0.35, y + h / 2 - len(self.checks) * LIST_DY / 2)
@@ -264,11 +265,11 @@ class Scene:
                 break
 
 
-def blend(bg, layer, scale=1.0, blur=0.0, alpha=1.0, dy=0):
-    if scale != 1.0 or dy:
+def blend(bg, layer, scale=1.0, blur=0.0, alpha=1.0, dy=0, dx=0):
+    if scale != 1.0 or dy or dx:
         s = layer.resize((round(W * scale), round(H * scale)), Image.BILINEAR)
         layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        layer.paste(s, ((W - s.width) // 2, (H - s.height) // 2 + int(dy)))
+        layer.paste(s, ((W - s.width) // 2 + int(dx), (H - s.height) // 2 + int(dy)))
     if blur > 0.3:
         layer = layer.filter(ImageFilter.GaussianBlur(blur))
     if alpha < 1:
@@ -297,7 +298,7 @@ def main():
                 e = p * p * (3 - 2 * p)
                 frame = base.copy()
                 # The old scene lifts away, shrinking and blurring; the new one runs its own entrance underneath.
-                blend(frame, sc.layer(end + f), scale=1 - 0.06 * e, blur=12 * e, alpha=1 - e, dy=-50 * e)
+                blend(frame, sc.layer(end + f), scale=1 - 0.08 * e, blur=14 * e, alpha=1 - e, dx=-240 * e, dy=-30 * e)
                 blend(frame, nxt.layer(f))
                 enc.stdin.write(frame.convert("RGB").tobytes())
         print(f"[compose] {os.path.basename(sc.dir)}", flush=True)
