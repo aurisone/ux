@@ -1,4 +1,4 @@
-// The recording screen of the new design (not in the app yet): dark and centred; the photo and the note appear as
+// The recording screen of the new design (not in the app yet), in the app's light theme: centred; the photo and the note appear as
 // cards under the waveform. Its own page, so the film handles it like the app snapshots (pushes, tap targets).
 // Sizes in CSS px from the design at 390 px width.
 
@@ -11,36 +11,36 @@ const icon = (name, size) => `<svg width="${size}" height="${size}" viewBox="0 0
 const BARS = 26;
 
 const CSS = `
-html, body { margin: 0; height: 100%; overflow: hidden; background: #151b29; font-family: "Geist Variable", Geist, sans-serif; color: #e7ebf5; -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #faf7f5; font-family: "Geist Variable", Geist, sans-serif; color: #020617; -webkit-font-smoothing: antialiased; }
 #col { position: absolute; left: 25px; right: 25px; top: 0; display: flex; flex-direction: column; align-items: stretch; }
-.status { height: 12px; display: flex; align-items: center; justify-content: center; gap: 12px; color: #ee8270; font-size: 15px; font-weight: 500; letter-spacing: .12em; }
-.status i { width: 11px; height: 11px; border-radius: 50%; background: #ee8270; }
-.timer { margin-top: 28px; height: 24px; display: flex; align-items: center; justify-content: center; color: #ee8270; font-size: 34px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.status { height: 12px; display: flex; align-items: center; justify-content: center; gap: 12px; color: #e5484d; font-size: 15px; font-weight: 500; letter-spacing: .12em; }
+.status i { width: 11px; height: 11px; border-radius: 50%; background: #e5484d; }
+.timer { margin-top: 28px; height: 24px; display: flex; align-items: center; justify-content: center; color: #e5484d; font-size: 34px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .wave { margin-top: 31px; height: 25px; display: flex; align-items: center; justify-content: center; gap: 3.2px; }
-.wave b { width: 2.7px; border-radius: 2px; background: #ee8270; }
+.wave b { width: 2.7px; border-radius: 2px; background: #e5484d; }
 .slot { overflow: hidden; height: 0; opacity: 0; }
 .slot > div { margin-top: 12px; }
 .slot.first > div { margin-top: 28px; }
-.card { background: #1e2635; border-radius: 16px; }
-.photo { height: 124px; overflow: hidden; border: 1px solid #2a3349; box-sizing: border-box; }
+.card { background: #fff; border: 1px solid #e4eaf1; border-radius: 16px; box-sizing: border-box; }
+.photo { height: 124px; overflow: hidden; }
 .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; display: block; }
 .note { height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 16px; }
-.note svg { color: #a5b0c6; flex: none; }
+.note svg { color: #74839a; flex: none; }
 .pills { margin-top: 28px; display: flex; gap: 10px; }
-.pill { flex: 1; height: 44px; border-radius: 22px; background: #394a76; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 500; }
+.pill { flex: 1; height: 44px; border-radius: 22px; background: #e8eefc; color: #384d70; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 500; }
 .slot[data-slot="form"] > div { margin-top: 20px; }
-.ta { height: 95px; box-sizing: border-box; border: 1.5px solid #98abec; border-radius: 24px; background: #1e2635; padding: 14px 18px; font-size: 15.5px; line-height: 22px; position: relative; }
-.ta .ph { color: #a5a9ab; }
-.ta .txt { color: #e7ebf5; font-size: 16px; }
-.ta .caret { display: inline-block; width: 1.5px; height: 20px; background: #e7ebf5; vertical-align: -4px; margin-left: 1px; }
+.ta { height: 95px; box-sizing: border-box; border: 1.5px solid #384d70; border-radius: 24px; background: #fff; padding: 14px 18px; font-size: 15.5px; line-height: 22px; position: relative; }
+.ta .ph { color: #74839a; }
+.ta .txt { color: #020617; font-size: 16px; }
+.ta .caret { display: inline-block; width: 1.5px; height: 20px; vertical-align: -4px; margin-left: 1px; background: #384d70; }
 .row { display: flex; gap: 10px; margin-top: 14px !important; }
 .cancel, .add { height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; box-sizing: border-box; }
-.cancel { width: 80px; border: 1.5px solid #a8b1c8; background: #1e2635; }
-.add { flex: 1; background: #757983; color: #2a2f3d; }
-.add.on { background: #e7ebf5; color: #151b29; }
-.gen { margin-top: 24px; height: 54px; border-radius: 27px; background: #e7ebf5; color: #151b29; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 18px; font-weight: 500; }
-.stop { margin-top: 10px; height: 56px; border-radius: 28px; border: 1.5px solid #a5b0c6; background: #1e2635; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 18px; font-weight: 500; }
-.stop i { width: 10px; height: 10px; border-radius: 2.5px; background: #e7ebf5; }
+.cancel { width: 80px; border: 1.5px solid #c9d2e0; background: #fff; color: #384d70; }
+.add { flex: 1; background: #e4eaf1; color: #74839a; }
+.add.on { background: #384d70; color: #fbfcfe; }
+.gen { margin-top: 24px; height: 54px; border-radius: 27px; background: #384d70; color: #fbfcfe; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 18px; font-weight: 500; }
+.stop { margin-top: 10px; height: 56px; border-radius: 28px; border: 1.5px solid #c9d2e0; background: #fff; color: #384d70; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 18px; font-weight: 500; }
+.stop i { width: 10px; height: 10px; border-radius: 2.5px; background: #384d70; }
 `;
 
 export async function buildRecorder(parent, r, note, docImg, base) {
@@ -95,7 +95,7 @@ export function updateRecorder({ doc }, t, s) {
   for (const el of doc.querySelectorAll("[data-rec]")) {
     const p = s.press[el.dataset.rec] ?? 0;
     el.style.transform = p ? `scale(${1 - 0.03 * p})` : "";
-    el.style.filter = p ? `brightness(${1 + 0.15 * p})` : "";
+    el.style.filter = p ? `brightness(${1 - 0.08 * p})` : "";
   }
   // The column stays centred on the screen; with the form open it rises so the form ends above the keyboard.
   const col = $("#col");

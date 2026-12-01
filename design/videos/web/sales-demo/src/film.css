@@ -27,14 +27,14 @@ html, body { margin: 0; background: #b3c3f2; overflow: hidden; }
 #cam .shutter i { width: 54px; height: 54px; border-radius: 50%; background: #fff; display: block; }
 #cam .side { position: absolute; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.15); font-size: 13px; display: grid; place-items: center; }
 
-/* Keyboard (dark, to go with the dark recording screen) */
-#kbd { top: auto; height: 300px; background: #212121; transform: translateY(100%); font-family: -apple-system, "Geist", sans-serif; padding: 8px 3px 0; box-sizing: border-box; }
+/* iOS keyboard */
+#kbd { top: auto; height: 300px; background: #d2d5db; transform: translateY(100%); font-family: -apple-system, "Geist", sans-serif; padding: 8px 3px 0; box-sizing: border-box; }
 #kbd .row { display: flex; justify-content: center; gap: 6px; margin-bottom: 11px; }
-#kbd .k { height: 44px; min-width: 32px; flex: 0 0 32px; border-radius: 5px; background: #424242; display: grid; place-items: center; font-size: 22px; color: #fff; }
-#kbd .k.wide { flex: 0 0 44px; background: #2e2e2e; font-size: 16px; }
+#kbd .k { height: 44px; min-width: 32px; flex: 0 0 32px; border-radius: 5px; background: #fff; box-shadow: 0 1px 0 #898a8d; display: grid; place-items: center; font-size: 22px; color: #000; }
+#kbd .k.wide { flex: 0 0 44px; background: #abb0ba; font-size: 16px; }
 #kbd .k.space { flex: 1 1 auto; font-size: 16px; }
-#kbd .k.ret { flex: 0 0 92px; background: #2e2e2e; font-size: 16px; }
-#kbd .k.on { background: #6a6a6a; }
+#kbd .k.ret { flex: 0 0 92px; background: #abb0ba; font-size: 16px; }
+#kbd .k.on { background: #abb0ba; }
 
 /* Conversation beside the phone */
 #conv { position: absolute; left: 393px; top: 0; width: 567px; height: 1080px; }

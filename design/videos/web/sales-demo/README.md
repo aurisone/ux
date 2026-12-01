@@ -21,8 +21,8 @@ node tools/render.cjs en --stills 12.5,38               #    single frames to ch
 - **Timeline**: `src/film.js` (`render(t)` is a pure function of time; camera, hand, screens, typing, logo).
   `src/document.html` is the discharge report the doctor photographs. Screen changes follow the reference: pushes on
   the curve measured there (`PUSH_CURVE`), cross-fades where the reference changes a screen in place.
-- **Recording screen**: `src/recorder.js`, the new dark design (not in the app yet; sizes and colours from the
-  design at 390 px): the photo and the note arrive as cards under the waveform, the note form opens above the keyboard,
+- **Recording screen**: `src/recorder.js`, the new design in the app's light theme (not in the app yet; sizes from the
+  design at 390 px, colours from the app's tokens): the photo and the note arrive as cards under the waveform, the note form opens above the keyboard,
   the photo has no caption. Where the reference camera zooms onto the old layout, the camera is shifted vertically to
   frame the same thing in the new one (`REFRAME`).
 - **Sound**: voice-over sentences (`voiceover` in `texts/<lang>.json`) start at the times of the voiced Czech
