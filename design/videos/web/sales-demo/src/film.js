@@ -81,20 +81,21 @@ function newVisitButton(doc) {
   bar.querySelectorAll('[data-testid="new-visit-types-dropdown"], [data-slot="button-group-separator"]').forEach((e) => e.remove());
   const b = bar.querySelector('[data-testid="new-visit"]');
   b.querySelector("span").textContent = tx.newVisit;
-  Object.assign(b.style, { borderRadius: "9999px", justifyContent: "center" });
+  b.style.setProperty("border-radius", "9999px", "important"); // the button group squares its right corners with !important
+  b.style.justifyContent = "center";
 }
 
-/** One large Copy under the whole report, in place of today's bar with version, language, Edit and Copy. */
+/** One large Copy across the screen under the whole report, in place of today's bar with version, language, Edit and Copy. */
 function copyButton(doc) {
   const primary = doc.querySelector('[data-testid="report-export-primary"]');
   const bar = primary.closest(".sticky");
   const copy = primary.cloneNode(true);
   copy.removeAttribute("data-testid");
   copy.dataset.filmCopy = "1";
-  Object.assign(copy.style, { height: "52px", padding: "0 40px", fontSize: "17px", gap: "10px", borderRadius: "9999px", background: "#384d70", color: "#fbfcfe" });
+  Object.assign(copy.style, { width: "100%", height: "52px", fontSize: "17px", gap: "10px", borderRadius: "9999px", background: "#384d70", color: "#fbfcfe" });
   copy.querySelector("svg").setAttribute("style", "width:20px;height:20px");
   const row = doc.createElement("div");
-  Object.assign(row.style, { display: "flex", justifyContent: "center", padding: "20px 0 160px" }); // room to scroll it well into the frame
+  Object.assign(row.style, { display: "flex", justifyContent: "center", padding: "20px 16px 160px" }); // full width like the cards; room below to scroll it well into the frame
   row.append(copy);
   bar.before(row);
   bar.style.display = "none";
