@@ -1,0 +1,197 @@
+{
+  "uiLang": "sk",
+  "htmlLang": "sk",
+  "ui": {},
+  "visitName": "Návšteva 1",
+  "template": {
+    "name": "Ambulantná správa",
+    "desc": "Štruktúrovaný záznam z ambulantnej návštevy pacienta vo formáte: Anamnéza | Subj. | Obj. | Záver | Th.+Odp."
+  },
+  "conversation": {
+    "doctor": "Lekár",
+    "patient": "Pacientka",
+    "lines": [
+      [
+        "doctor",
+        "Ako sa dnes cítite, pani Novotná?"
+      ],
+      [
+        "patient",
+        "Bolí ma chrbát a ten kašeľ sa zhoršil…"
+      ],
+      [
+        "doctor",
+        "Pomáha vám ten Mirtazapín?"
+      ],
+      [
+        "patient",
+        "Spím lepšie, ale som stále unavená :/"
+      ]
+    ]
+  },
+  "camera": "Fotoaparát",
+  "keyboard": {
+    "layout": "qwertz",
+    "space": "medzera",
+    "return": "zadať"
+  },
+  "note": "TK 110/60",
+  "report": [
+    {
+      "title": "Anamnéza",
+      "html": "<p><strong>OA:</strong> karcinóm tela pankreasu, st. p. distálnej pankreatektómii a splenektómii (10/2024), relaps 01/2025; DM 2. typu; artériová hypertenzia. Hospitalizácia na internom oddelení 12.–20. 2. 2025.</p><p><strong>FA:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapín 15 mg 0-0-1.</p><p><strong>AA:</strong> neguje.</p>"
+    },
+    {
+      "title": "Subj.",
+      "html": "<p>Bolesť chrbta, zhoršujúci sa kašeľ. Od nasadenia Mirtazapínu lepšie spí, ale je stále unavená.</p>"
+    },
+    {
+      "title": "Obj.",
+      "html": "<p>TK 110/60 mmHg.</p>"
+    },
+    {
+      "title": "Záver",
+      "html": "<p>Karcinóm tela pankreasu, relaps 01/2025. St. p. distálnej pankreatektómii a splenektómii. DM 2. typu. Artériová hypertenzia.</p>"
+    },
+    {
+      "title": "Th. + Odp.",
+      "html": "<p>Zhoršenie kašľa: doriešiť, zvážiť RTG hrudníka. Bolesť chrbta: zhodnotiť a upraviť analgéziu. Únava: zvážiť súvislosť s Mirtazapínom, prípadne upraviť dávku. Nižší TK pri antihypertenznej liečbe: sledovať.</p><p>Kontrola u všeobecného lekára do 2 týždňov podľa prepúšťacej správy, pri zhoršení kašľa alebo bolesti skôr.</p><p>Medikácia: Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapín 15 mg 0-0-1.</p>"
+    }
+  ],
+  "doc": {
+    "crest": "FN",
+    "hospital": "Fakultná nemocnica",
+    "department": "Interná klinika · lôžkové oddelenie B",
+    "address": [
+      "Nemocničná 12",
+      "Tel. +421 2 111 000"
+    ],
+    "title": "PREPÚŠŤACIA SPRÁVA",
+    "rows": [
+      [
+        "Pacientka",
+        "NOVOTNÁ Marie"
+      ],
+      [
+        "Dátum narodenia",
+        "4. 2. 1947"
+      ],
+      [
+        "Prijatie",
+        "12. 2. 2025"
+      ],
+      [
+        "Prepustenie",
+        "20. 2. 2025"
+      ],
+      [
+        "Poisťovňa",
+        "25"
+      ],
+      [
+        "Ošetrujúci lekár",
+        "MUDr. J. Šafanda"
+      ]
+    ],
+    "sections": [
+      [
+        "Dôvod prijatia",
+        "Nechutenstvo a úbytok hmotnosti (6 kg za 2 mesiace) u pacientky s relapsom karcinómu pankreasu."
+      ],
+      [
+        "Diagnózy",
+        [
+          "C25.1 Karcinóm tela pankreasu, relaps 01/2025",
+          "St. p. distálnej pankreatektómii a splenektómii (10/2024)",
+          "E11.9 Diabetes mellitus 2. typu",
+          "I10 Artériová hypertenzia"
+        ]
+      ],
+      [
+        "Anamnéza",
+        "Distálna pankreatektómia so splenektómiou 10/2024, relaps potvrdený 01/2025, sledovaná onkologickou ambulanciou. DM 2. typu na perorálnej liečbe. Artériová hypertenzia na liečbe. Alergie neguje. Žije sama, plne mobilná."
+      ],
+      [
+        "Priebeh hospitalizácie",
+        "Prijatá pre nechutenstvo a úbytok hmotnosti. Začatá nutričná podpora s dobrou toleranciou. Na noc nasadený Mirtazapín pre nechutenstvo a nespavosť. Glykémie kompenzované na perorálnej liečbe. Prepustená domov v stabilizovanom stave."
+      ],
+      [
+        "Medikácia pri prepustení",
+        [
+          "Siofor 500 mg 1-0-1",
+          "Prestarium 5 mg 1-0-0",
+          "Controloc 40 mg 1-0-0",
+          "Kreon 25 000 1-1-1",
+          "Mirtazapín 15 mg 0-0-1"
+        ]
+      ],
+      [
+        "Odporúčanie",
+        "Kontrola u všeobecného lekára do 2 týždňov. Ďalšia kontrola v onkologickej ambulancii podľa plánu."
+      ]
+    ],
+    "stamp": [
+      "Fakultná nemocnica",
+      "Interná klinika",
+      "IČ 01234567"
+    ],
+    "scribble": "J. Šafanda",
+    "signature": "MUDr. Jan Šafanda, ošetrujúci lekár",
+    "footer": "Vytlačené 20. 2. 2025, 10:42",
+    "page": "Strana 1 z 1"
+  },
+  "recorder": {
+    "listening": "POČÚVAM",
+    "note": "Poznámka",
+    "attach": "Príloha",
+    "generate": "Ukončiť a vygenerovať",
+    "stop": "Ukončiť",
+    "placeholder": "Napíšte alebo vložte poznámku k návšteve… (Enter pridá, Shift+Enter nový riadok)",
+    "cancel": "Zrušiť",
+    "add": "Pridať poznámku"
+  },
+  "newVisit": "Nová návšteva",
+  "voiceover": [
+    [
+      0.1,
+      "Kliknutím na tlačidlo pridajte svoju prvú návštevu."
+    ],
+    [
+      4.54,
+      "Zapnite nahrávanie a sústreďte sa na pacienta."
+    ],
+    [
+      8.74,
+      "Auris One zaznamená váš rozhovor."
+    ],
+    [
+      14.58,
+      "Počas rozhovoru môžete pokojne odfotiť predchádzajúcu správu."
+    ],
+    [
+      20.3,
+      "Je dôležité odfotiť celý dokument a fotku dobre zaostriť."
+    ],
+    [
+      26.16,
+      "Do aplikácie môžete vložiť aj vlastné poznámky."
+    ],
+    [
+      30.26,
+      "Teraz už len ukončíme nahrávanie rozhovoru s pacientom."
+    ],
+    [
+      35.18,
+      "Keď máte všetky podklady pohromade, kompletný záznam návštevy sa vytvorí za pár sekúnd."
+    ],
+    [
+      43.32,
+      "Potom ho už len skontrolujete a skopírujete do zdravotníckeho systému."
+    ],
+    [
+      50.08,
+      "Auris One, váš šikovný asistent."
+    ]
+  ],
+  "voice": "azfErS4stIFaZiJsTHZo"
+}
