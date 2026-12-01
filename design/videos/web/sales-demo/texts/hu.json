@@ -29,7 +29,8 @@
     "Submit feedback": "Visszajelzés küldése",
     "Version 1": "1. verzió",
     "Edit": "Szerkesztés",
-    "Copy": "Másolás"
+    "Copy": "Másolás",
+    "The report is being prepared…": "A lelet készül…"
   },
   "visitName": "Vizit 1",
   "template": {
@@ -68,7 +69,7 @@
   "report": [
     {
       "title": "Anamnézis",
-      "html": "<p><strong>Kórelőzmény:</strong> hasnyálmirigytest-carcinoma, distalis pancreatectomia és splenectomia után (2024/10), recidíva 2025/01; 2-es típusú diabetes mellitus; hypertonia. Belgyógyászati osztályon kezelték 2025. 02. 12–20.</p><p><strong>Gyógyszerek:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapin 15 mg 0-0-1.</p><p><strong>Allergia:</strong> nincs megadva.</p>"
+      "html": "<p><strong>Kórelőzmény:</strong> hasnyálmirigytest-carcinoma, distalis pancreatectomia és splenectomia után (2024/10), recidíva 2025/01; 2-es típusú diabetes mellitus; hypertonia. Belgyógyászati osztályon kezelték 2025. 02. 12–20.</p><p><strong>Gyógyszerek:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapin 15 mg 0-0-1.</p><p><strong>Allergia:</strong> nem ismert.</p>"
     },
     {
       "title": "Szubj.",
@@ -88,7 +89,13 @@
     }
   ],
   "doc": {
-    "hospital": "Egyetemi Kórház · Belgyógyászati Klinika",
+    "crest": "EK",
+    "hospital": "Egyetemi Klinika",
+    "department": "Belgyógyászati Klinika · B fekvőbeteg-osztály",
+    "address": [
+      "Kórház utca 12.",
+      "Tel. +36 1 111 0000"
+    ],
     "title": "ZÁRÓJELENTÉS",
     "rows": [
       [
@@ -96,7 +103,7 @@
         "NOVOTNÁ Marie"
       ],
       [
-        "Születési idő",
+        "Születési dátum",
         "1947. 02. 04."
       ],
       [
@@ -104,39 +111,117 @@
         "2025. 02. 12."
       ],
       [
-        "Távozás",
+        "Elbocsátás",
         "2025. 02. 20."
+      ],
+      [
+        "TAJ",
+        "012 345 678"
+      ],
+      [
+        "Kezelőorvos",
+        "Dr. J. Šafanda"
       ]
     ],
     "sections": [
       [
+        "Felvétel oka",
+        "Étvágytalanság és fogyás (2 hónap alatt 6 kg) hasnyálmirigy-carcinoma recidívája miatt kezelt betegnél."
+      ],
+      [
         "Diagnózisok",
-        "Hasnyálmirigytest-carcinoma, recidíva 2025/01. Distalis pancreatectomia és splenectomia utáni állapot (2024/10). 2-es típusú diabetes mellitus. Hypertonia."
+        [
+          "C25.1 Hasnyálmirigytest-carcinoma, recidíva 2025/01",
+          "Distalis pancreatectomia és splenectomia utáni állapot (2024/10)",
+          "E11.9 2-es típusú diabetes mellitus",
+          "I10 Hypertonia"
+        ]
+      ],
+      [
+        "Kórelőzmény",
+        "Distalis pancreatectomia splenectomiával 2024/10, recidíva igazolva 2025/01, onkológiai gondozás alatt. 2-es típusú diabetes szájon át szedett kezeléssel. Kezelt hypertonia. Allergia nem ismert. Egyedül él, teljesen mobilis."
       ],
       [
         "A kórházi kezelés lefolyása",
-        "Étvágytalanság és fogyás miatt vettük fel. Táplálásterápiát kezdtünk. Étvágytalanság és álmatlanság miatt éjszakára mirtazapint vezettünk be. Stabil állapotban bocsátottuk haza."
+        "Étvágytalanság és fogyás miatt vettük fel. Táplálásterápiát kezdtünk, jól tolerálta. Étvágytalanság és álmatlanság miatt éjszakára mirtazapint vezettünk be. Vércukra szájon át szedett kezeléssel rendezett. Stabil állapotban otthonába bocsátjuk."
       ],
       [
-        "Gyógyszerek távozáskor",
-        "Siofor 500 mg 1-0-1 · Prestarium 5 mg 1-0-0 · Controloc 40 mg 1-0-0 · Kreon 25 000 1-1-1 · Mirtazapin 15 mg 0-0-1"
+        "Gyógyszerek elbocsátáskor",
+        [
+          "Siofor 500 mg 1-0-1",
+          "Prestarium 5 mg 1-0-0",
+          "Controloc 40 mg 1-0-0",
+          "Kreon 25 000 1-1-1",
+          "Mirtazapin 15 mg 0-0-1"
+        ]
       ],
       [
         "Javaslat",
-        "Kontroll a háziorvosnál 2 héten belül."
+        "Kontroll a háziorvosnál 2 héten belül. Következő onkológiai kontroll a terv szerint."
       ]
     ],
-    "signature": "Dr. Jan Šafanda, kezelőorvos"
+    "stamp": [
+      "Egyetemi Klinika",
+      "Belgyógyászati Klinika",
+      "Intézményazonosító 01234567"
+    ],
+    "scribble": "J. Šafanda",
+    "signature": "Dr. Šafanda Jan, kezelőorvos",
+    "footer": "Nyomtatva: 2025. 02. 20., 10:42",
+    "page": "1/1. oldal"
   },
   "recorder": {
     "listening": "FIGYELEK",
     "note": "Jegyzet",
     "attach": "Melléklet",
-    "generate": "Befejezés és generálás",
-    "stop": "Befejezés",
+    "generate": "Leállítás és generálás",
+    "stop": "Leállítás",
     "placeholder": "Írjon vagy illesszen be jegyzetet a vizithez… (Enter: hozzáadás, Shift+Enter: új sor)",
     "cancel": "Mégse",
     "add": "Jegyzet hozzáadása"
   },
-  "newVisit": "Új vizit"
+  "newVisit": "Új vizit",
+  "voiceover": [
+    [
+      0.1,
+      "Koppintson a gombra az első vizit hozzáadásához."
+    ],
+    [
+      4.54,
+      "Indítsa el a felvételt, és figyeljen a betegre."
+    ],
+    [
+      8.74,
+      "Az Auris One rögzíti a beszélgetést."
+    ],
+    [
+      14.58,
+      "Beszélgetés közben a korábbi zárójelentést is lefényképezheti."
+    ],
+    [
+      20.3,
+      "Fontos, hogy a teljes dokumentum rajta legyen a képen, és éles legyen."
+    ],
+    [
+      26.16,
+      "Az alkalmazásban saját jegyzeteket is hozzáadhat."
+    ],
+    [
+      30.26,
+      "Most már csak befejezzük a beszélgetés felvételét."
+    ],
+    [
+      35.18,
+      "Ha minden megvan, a vizit teljes dokumentációja néhány másodperc alatt elkészül."
+    ],
+    [
+      43.32,
+      "Ezután csak átnézi, és bemásolja az egészségügyi rendszerbe."
+    ],
+    [
+      50.08,
+      "Auris One, az Ön okos asszisztense."
+    ]
+  ],
+  "voice": "3w3wekuD5gl2p2VY6XPZ"
 }

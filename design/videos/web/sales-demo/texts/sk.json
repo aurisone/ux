@@ -39,7 +39,7 @@
   "report": [
     {
       "title": "Anamnéza",
-      "html": "<p><strong>OA:</strong> karcinóm tela pankreasu, st. p. distálnej pankreatektómii a splenektómii (10/2024), relaps 01/2025; DM 2. typu; artériová hypertenzia. Hospitalizácia na internom oddelení 12.–20. 2. 2025.</p><p><strong>FA:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapín 15 mg 0-0-1.</p><p><strong>AA:</strong> neuvedené.</p>"
+      "html": "<p><strong>OA:</strong> karcinóm tela pankreasu, st. p. distálnej pankreatektómii a splenektómii (10/2024), relaps 01/2025; DM 2. typu; artériová hypertenzia. Hospitalizácia na internom oddelení 12.–20. 2. 2025.</p><p><strong>FA:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapín 15 mg 0-0-1.</p><p><strong>AA:</strong> neguje.</p>"
     },
     {
       "title": "Subj.",
@@ -59,7 +59,13 @@
     }
   ],
   "doc": {
-    "hospital": "Fakultná nemocnica · Interná klinika",
+    "crest": "FN",
+    "hospital": "Fakultná nemocnica",
+    "department": "Interná klinika · lôžkové oddelenie B",
+    "address": [
+      "Nemocničná 12",
+      "Tel. +421 2 111 000"
+    ],
     "title": "PREPÚŠŤACIA SPRÁVA",
     "rows": [
       [
@@ -77,27 +83,62 @@
       [
         "Prepustenie",
         "20. 2. 2025"
+      ],
+      [
+        "Poisťovňa",
+        "25"
+      ],
+      [
+        "Ošetrujúci lekár",
+        "MUDr. J. Šafanda"
       ]
     ],
     "sections": [
       [
+        "Dôvod prijatia",
+        "Nechutenstvo a úbytok hmotnosti (6 kg za 2 mesiace) u pacientky s relapsom karcinómu pankreasu."
+      ],
+      [
         "Diagnózy",
-        "Karcinóm tela pankreasu, relaps 01/2025. St. p. distálnej pankreatektómii a splenektómii (10/2024). Diabetes mellitus 2. typu. Artériová hypertenzia."
+        [
+          "C25.1 Karcinóm tela pankreasu, relaps 01/2025",
+          "St. p. distálnej pankreatektómii a splenektómii (10/2024)",
+          "E11.9 Diabetes mellitus 2. typu",
+          "I10 Artériová hypertenzia"
+        ]
+      ],
+      [
+        "Anamnéza",
+        "Distálna pankreatektómia so splenektómiou 10/2024, relaps potvrdený 01/2025, sledovaná onkologickou ambulanciou. DM 2. typu na perorálnej liečbe. Artériová hypertenzia na liečbe. Alergie neguje. Žije sama, plne mobilná."
       ],
       [
         "Priebeh hospitalizácie",
-        "Prijatá pre nechutenstvo a chudnutie. Začatá nutričná podpora. Na noc nasadený Mirtazapín pre nechutenstvo a nespavosť. Prepustená v stabilizovanom stave."
+        "Prijatá pre nechutenstvo a úbytok hmotnosti. Začatá nutričná podpora s dobrou toleranciou. Na noc nasadený Mirtazapín pre nechutenstvo a nespavosť. Glykémie kompenzované na perorálnej liečbe. Prepustená domov v stabilizovanom stave."
       ],
       [
         "Medikácia pri prepustení",
-        "Siofor 500 mg 1-0-1 · Prestarium 5 mg 1-0-0 · Controloc 40 mg 1-0-0 · Kreon 25 000 1-1-1 · Mirtazapín 15 mg 0-0-1"
+        [
+          "Siofor 500 mg 1-0-1",
+          "Prestarium 5 mg 1-0-0",
+          "Controloc 40 mg 1-0-0",
+          "Kreon 25 000 1-1-1",
+          "Mirtazapín 15 mg 0-0-1"
+        ]
       ],
       [
         "Odporúčanie",
-        "Kontrola u všeobecného lekára do 2 týždňov."
+        "Kontrola u všeobecného lekára do 2 týždňov. Ďalšia kontrola v onkologickej ambulancii podľa plánu."
       ]
     ],
-    "signature": "MUDr. Ján Šafanda, ošetrujúci lekár"
+    "stamp": [
+      "Fakultná nemocnica",
+      "Interná klinika",
+      "IČ 01234567"
+    ],
+    "scribble": "J. Šafanda",
+    "signature": "MUDr. Jan Šafanda, ošetrujúci lekár",
+    "footer": "Vytlačené 20. 2. 2025, 10:42",
+    "page": "Strana 1 z 1"
   },
   "recorder": {
     "listening": "POČÚVAM",
@@ -109,5 +150,48 @@
     "cancel": "Zrušiť",
     "add": "Pridať poznámku"
   },
-  "newVisit": "Nová návšteva"
+  "newVisit": "Nová návšteva",
+  "voiceover": [
+    [
+      0.1,
+      "Kliknutím na tlačidlo pridajte svoju prvú návštevu."
+    ],
+    [
+      4.54,
+      "Zapnite nahrávanie a sústreďte sa na pacienta."
+    ],
+    [
+      8.74,
+      "Auris One zaznamená váš rozhovor."
+    ],
+    [
+      14.58,
+      "Počas rozhovoru môžete pokojne odfotiť predchádzajúcu správu."
+    ],
+    [
+      20.3,
+      "Je dôležité odfotiť celý dokument a fotku dobre zaostriť."
+    ],
+    [
+      26.16,
+      "Do aplikácie môžete vložiť aj vlastné poznámky."
+    ],
+    [
+      30.26,
+      "Teraz už len ukončíme nahrávanie rozhovoru s pacientom."
+    ],
+    [
+      35.18,
+      "Keď máte všetky podklady pohromade, kompletný záznam návštevy sa vytvorí za pár sekúnd."
+    ],
+    [
+      43.32,
+      "Potom ho už len skontrolujete a skopírujete do zdravotníckeho systému."
+    ],
+    [
+      50.08,
+      "Auris One, váš šikovný asistent."
+    ]
+  ],
+  "voice": "azfErS4stIFaZiJsTHZo"
 }

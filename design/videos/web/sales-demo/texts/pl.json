@@ -29,7 +29,8 @@
     "Submit feedback": "Wyślij opinię",
     "Version 1": "Wersja 1",
     "Edit": "Edytuj",
-    "Copy": "Kopiuj"
+    "Copy": "Kopiuj",
+    "The report is being prepared…": "Raport jest przygotowywany…"
   },
   "visitName": "Wizyta 1",
   "template": {
@@ -68,7 +69,7 @@
   "report": [
     {
       "title": "Wywiad",
-      "html": "<p><strong>Choroby:</strong> rak trzonu trzustki, stan po dystalnej pankreatektomii i splenektomii (10/2024), nawrót 01/2025; cukrzyca typu 2; nadciśnienie tętnicze. Hospitalizacja na oddziale chorób wewnętrznych 12–20.02.2025.</p><p><strong>Leki:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, mirtazapina 15 mg 0-0-1.</p><p><strong>Alergie:</strong> nie podano.</p>"
+      "html": "<p><strong>Choroby:</strong> rak trzonu trzustki, stan po dystalnej pankreatektomii i splenektomii (10/2024), nawrót 01/2025; cukrzyca typu 2; nadciśnienie tętnicze. Hospitalizacja na oddziale chorób wewnętrznych 12–20.02.2025.</p><p><strong>Leki:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, mirtazapina 15 mg 0-0-1.</p><p><strong>Alergie:</strong> nie zgłasza.</p>"
     },
     {
       "title": "Subj.",
@@ -88,7 +89,13 @@
     }
   ],
   "doc": {
-    "hospital": "Szpital Uniwersytecki · Klinika Chorób Wewnętrznych",
+    "crest": "SK",
+    "hospital": "Szpital Kliniczny",
+    "department": "Klinika Chorób Wewnętrznych · Oddział B",
+    "address": [
+      "ul. Szpitalna 12",
+      "Tel. +48 22 111 00 00"
+    ],
     "title": "KARTA INFORMACYJNA LECZENIA SZPITALNEGO",
     "rows": [
       [
@@ -106,27 +113,62 @@
       [
         "Wypis",
         "20.02.2025"
+      ],
+      [
+        "PESEL",
+        "47020412345"
+      ],
+      [
+        "Lekarz prowadzący",
+        "lek. J. Šafanda"
       ]
     ],
     "sections": [
       [
-        "Rozpoznanie",
-        "Rak trzonu trzustki, nawrót 01/2025. Stan po dystalnej pankreatektomii i splenektomii (10/2024). Cukrzyca typu 2. Nadciśnienie tętnicze."
+        "Przyczyna przyjęcia",
+        "Brak apetytu i utrata masy ciała (6 kg w 2 miesiące) u pacjentki z nawrotem raka trzustki."
+      ],
+      [
+        "Rozpoznania",
+        [
+          "C25.1 Rak trzonu trzustki, nawrót 01/2025",
+          "Stan po dystalnej pankreatektomii i splenektomii (10/2024)",
+          "E11.9 Cukrzyca typu 2",
+          "I10 Nadciśnienie tętnicze"
+        ]
+      ],
+      [
+        "Wywiad",
+        "Dystalna pankreatektomia ze splenektomią 10/2024, nawrót potwierdzony 01/2025, pod opieką poradni onkologicznej. Cukrzyca typu 2 leczona doustnie. Nadciśnienie tętnicze leczone. Alergii nie zgłasza. Mieszka sama, w pełni sprawna ruchowo."
       ],
       [
         "Przebieg hospitalizacji",
-        "Przyjęta z powodu braku apetytu i utraty masy ciała. Rozpoczęto wsparcie żywieniowe. Na noc włączono mirtazapinę z powodu braku apetytu i bezsenności. Wypisana w stanie stabilnym."
+        "Przyjęta z powodu braku apetytu i utraty masy ciała. Wdrożono leczenie żywieniowe, dobrze tolerowane. Na noc włączono mirtazapinę z powodu braku apetytu i bezsenności. Glikemie wyrównane na leczeniu doustnym. Wypisana do domu w stanie stabilnym."
       ],
       [
         "Leki przy wypisie",
-        "Siofor 500 mg 1-0-1 · Prestarium 5 mg 1-0-0 · Controloc 40 mg 1-0-0 · Kreon 25 000 1-1-1 · mirtazapina 15 mg 0-0-1"
+        [
+          "Siofor 500 mg 1-0-1",
+          "Prestarium 5 mg 1-0-0",
+          "Controloc 40 mg 1-0-0",
+          "Kreon 25 000 1-1-1",
+          "mirtazapina 15 mg 0-0-1"
+        ]
       ],
       [
         "Zalecenia",
-        "Kontrola u lekarza rodzinnego w ciągu 2 tygodni."
+        "Kontrola u lekarza rodzinnego w ciągu 2 tygodni. Kolejna wizyta w poradni onkologicznej zgodnie z planem."
       ]
     ],
-    "signature": "lek. Jan Šafanda, lekarz prowadzący"
+    "stamp": [
+      "Szpital Kliniczny",
+      "Klinika Chorób Wewnętrznych",
+      "REGON 012345678"
+    ],
+    "scribble": "J. Šafanda",
+    "signature": "lek. Jan Šafanda, lekarz prowadzący",
+    "footer": "Wydrukowano 20.02.2025, 10:42",
+    "page": "Strona 1 z 1"
   },
   "recorder": {
     "listening": "SŁUCHAM",
@@ -138,5 +180,48 @@
     "cancel": "Anuluj",
     "add": "Dodaj notatkę"
   },
-  "newVisit": "Nowa wizyta"
+  "newVisit": "Nowa wizyta",
+  "voiceover": [
+    [
+      0.1,
+      "Dotknij przycisku, aby dodać pierwszą wizytę."
+    ],
+    [
+      4.54,
+      "Włącz nagrywanie i skup się na pacjencie."
+    ],
+    [
+      8.74,
+      "Auris One nagrywa waszą rozmowę."
+    ],
+    [
+      14.58,
+      "W trakcie rozmowy możesz też sfotografować wcześniejszy wypis."
+    ],
+    [
+      20.3,
+      "Zadbaj, by na zdjęciu był cały dokument i by było ostre."
+    ],
+    [
+      26.16,
+      "W aplikacji możesz też dodać własne notatki."
+    ],
+    [
+      30.26,
+      "Teraz wystarczy zakończyć nagrywanie rozmowy z pacjentem."
+    ],
+    [
+      35.18,
+      "Gdy masz już wszystko, pełna dokumentacja wizyty jest gotowa w kilka sekund."
+    ],
+    [
+      43.32,
+      "Wystarczy ją przejrzeć i skopiować do systemu medycznego."
+    ],
+    [
+      50.08,
+      "Auris One, Twój inteligentny asystent."
+    ]
+  ],
+  "voice": "Bz1e1clEKwgN71Vx7cxj"
 }
