@@ -12,6 +12,10 @@ import sys
 
 W1, H1 = 472, 994
 SIGMA = 2.5  # frames
+# A still shot reads as small zoom / position steps (the bezel width is measured on a 2 px grid): 466, 468, 470 px
+# made the phone pulse. Frames within these tolerances for at least HOLD_MIN are held at their mean.
+HOLD_TOL = (0.006, 4.0, 4.0)  # zoom, x px, y px
+HOLD_MIN = 24  # frames
 frames = json.load(open(sys.argv[1]))["frames"]
 n = int(frames[-1]["t"] * 60) + 1
 chan = [[None] * n for _ in range(3)]  # zoom, cx, cy
@@ -59,7 +63,51 @@ def smooth(c):
     return [sum(k[j + r] * c[min(n - 1, max(0, i + j))] for j in range(-r, r + 1)) / sum(k) for i in range(n)]
 
 
-chan = [smooth(fill(c)) for c in chan]
+def hold_still_shots(chan, tols):
+    i = 0
+    while i < n:
+        j = i + 1
+        while j < n and all(max(c[i : j + 1]) - min(c[i : j + 1]) <= tol for c, tol in zip(chan, tols)):
+            j += 1
+        if j - i >= HOLD_MIN:
+            for c in chan:
+                mean = sum(c[i:j]) / (j - i)
+                c[i:j] = [mean] * (j - i)
+            i = j
+        else:
+            i += 1
+    return chan
+
+
+chan = [fill(c) for c in chan]
+def bridge_blips(chan, tols, gap_max=60):
+    """A short excursion between two holds at the same value (tracker noise, not a camera move) joins them."""
+    runs, i = [], 0
+    while i < n:
+        j = i
+        while j + 1 < n and all(c[j + 1] == c[i] for c in chan):
+            j += 1
+        if j - i + 1 >= HOLD_MIN:
+            runs.append((i, j))
+        i = j + 1
+    for (a0, a1), (b0, b1) in zip(runs, runs[1:]):
+        gap = range(a1 + 1, b0)
+        same = all(abs(c[a0] - c[b0]) <= tol for c, tol in zip(chan, tols))
+        near = all(abs(c[k] - c[a0]) <= 2 * tol for c, tol in zip(chan, tols) for k in gap)
+        if len(gap) <= gap_max and same and near:
+            for c in chan:
+                c[a1 + 1 : b1 + 1] = [c[a0]] * (b1 - a1)
+    return chan
+
+
+# Zoom and position are held separately: the zoom also wobbles during a pan at full zoom.
+for group in ([0], [1, 2]):
+    sub, tols = [chan[k] for k in group], [HOLD_TOL[k] for k in group]
+    for _ in range(3):  # neighbouring holds within the tolerance merge into one on the next pass
+        sub = bridge_blips(hold_still_shots(sub, tols), tols)
+    for k, c in zip(group, sub):
+        chan[k] = c
+chan = [smooth(c) for c in chan]
 out = [[round(chan[0][i], 4), round(chan[1][i], 3), round(chan[2][i], 3)] for i in range(n)]
 json.dump({"fps": 60, "camera": out}, open(sys.argv[2], "w"))
 print(n, "frames")
