@@ -1,6 +1,6 @@
 # Sales demo (web)
 
-The 50 s silent product loop for the website, after the reference `Sales demo 1080p EN.mp4`: a phone with the
+The 54 s product video for the website, after the reference `Sales demo 1080p EN.mp4`: a phone with the
 Auris One app on the lavender background, a hand tapping through a visit (record the conversation, photograph a
 discharge report, type a note, stop, open the generated report, copy it), the conversation typed beside the phone,
 the logo at the end. Every language is the same film with other texts.
@@ -9,7 +9,7 @@ the logo at the end. Every language is the same film with other texts.
 cd design/videos/web/sales-demo
 source ../../.env.demo                                  # DEMO_CHROMIUM; AURIS_DEMO_EMAIL / _PASSWORD from the environment
 node tools/capture-ui.cjs                               # 1. photograph TODAY's app UI (cs, en, sk) into .cache/ui
-node tools/render.cjs en cs sk pl hu                    # 2. out/sales-demo-<lang>.mp4, 1920x1080, 60 fps, no audio
+node tools/render.cjs en cs sk pl hu                    # 2. out/sales-demo-<lang>.mp4, 1920x1080, 60 fps, voice-over + music
 node tools/render.cjs en --stills 12.5,38               #    single frames to check
 ```
 
@@ -21,7 +21,15 @@ node tools/render.cjs en --stills 12.5,38               #    single frames to ch
 - **Timeline**: `src/film.js` (`render(t)` is a pure function of time; camera, hand, screens, typing, logo).
   `src/document.html` is the discharge report the doctor photographs.
 - **Sound**: voice-over sentences (`voiceover` in `texts/<lang>.json`) start at the times of the voiced Czech
-  master; voice per language in `voice` (Czech: Jana, as in the app videos). Music: the licensed
+  master; a female voice per language in `voice` (Czech: Jana, as in the app videos; English: Sarah). Music: the licensed
   `bg-track-music.mp3` (brand team, not in git) → `tools/make-music.sh <file>` builds `.cache/music.wav`.
-- **Camera and hand** replay `tracks/*.json`, measured frame by frame in the reference (`tools/track-*.py`).
+- **Camera, hand and logo** replay `tracks/*.json`, measured frame by frame in the Czech master
+  (`tools/track-*.py`; `hand-to-film.py` and `logo-to-film.py` turn the measurements into tracks):
+  - the hand follows the reference path; each tap is moved onto today's element (the point of it nearest to where
+    the reference tapped), and that correction rides on the reference hand's own movement, so the hand never drifts
+    while the reference hand rests. Tap targets are measured in the scene as it is at the tap moment.
+  - the logo is the eight-fork mark of the brand icon sheet (`assets/logo-mark.svg`, extracted from
+    `09_Icons.pdf`, middle line weight) and the kit's word mark; per frame: centre, size, spin, fork turn, ring
+    radius, blur and opacity. Re-measure with `track-logo.py <frames> <t0>` (parallel first pass) and
+    `--follow <from> <to> <seed> [stride]` through the fast transitions, `track-word.py` for the word.
 - Not in git: `.cache/` (UI snapshots, fonts, document photos, music, voice clips) and `out/`.

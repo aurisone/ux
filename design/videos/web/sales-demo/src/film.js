@@ -49,7 +49,7 @@ const AUDIO_INFO = /deleted right after transcription|mažou hned po přepisu|od
 function simplify(doc) {
   doc.querySelectorAll('[data-testid="visit-type-panel"] .text-muted-foreground').forEach((e) => (e.style.display = "none"));
   doc.querySelectorAll('[data-testid="page-header-title"] [data-slot="badge"]').forEach((e) => (e.style.display = "none"));
-  doc.querySelectorAll('[data-testid="stop-recording-top"]').forEach((e) => (e.style.display = "none"));
+  doc.querySelectorAll('[data-testid="stop-recording-top"], [data-testid="stop-recording"]').forEach((e) => (e.style.display = "none"));
   const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) if (AUDIO_INFO.test(n.textContent)) (n.parentElement.closest("p, div") ?? n.parentElement).style.display = "none";
 }
@@ -57,7 +57,7 @@ function simplify(doc) {
 async function loadScreen(name) {
   const s = await (await fetch(`../.cache/ui/${tx.uiLang}/${name}.json`)).json();
   const f = document.createElement("iframe");
-  f.srcdoc = `<!doctype html><html class="${s.htmlClass}" lang="${s.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=390"><base href="${new URL("../.cache/ui/", location.href)}"><link rel="stylesheet" href="app.css"><style>::-webkit-scrollbar{display:none}*{scrollbar-width:none;caret-color:transparent}html,body{overflow:hidden}</style></head><body class="${s.bodyClass}">${s.html}</body></html>`;
+  f.srcdoc = `<!doctype html><html class="${s.htmlClass}" lang="${s.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=390"><base href="${new URL("../.cache/ui/", location.href)}"><link rel="stylesheet" href="app.css"><style>::-webkit-scrollbar{display:none}*{scrollbar-width:none;caret-color:transparent}html,body{overflow:hidden}</style></head><body class="${s.bodyClass}">${s.html.replace(/src="\/attachment\?[^"]*"/g, `src="${DOC_IMG}"`)}</body></html>`;
   $("#screens").append(f);
   await new Promise((r) => (f.onload = r));
   const doc = f.contentDocument;
@@ -110,13 +110,15 @@ function dress() {
   const firstTitle = cards[0].textContent.replace(/AI\s*$/, "").trim().split(/\s{2,}/)[0].replace(/\s*AI.*$/, "").trim();
   kids.forEach((c) => c.remove());
   // "Edit by voice" becomes a small microphone icon next to the copy icon in each section's title.
-  const isVoice = (b) => !!b.querySelector?.("svg.lucide-mic") && !b.querySelector('[data-slot="card-title"]') && !b.matches('[data-slot="card-title"]');
-  const micSvg = run.find(isVoice)?.querySelector("svg.lucide-mic");
-  const sectionRun = run.filter((b) => !isVoice(b));
+  const voiceButtons = (root) => [...root.querySelectorAll("button")].filter((b) => b.querySelector("svg.lucide-mic") && !b.closest('[data-slot="card-title"]'));
+  const micSvg = run.flatMap(voiceButtons)[0]?.querySelector("svg.lucide-mic");
+  const SECTION = '[data-slot="card-title"], [data-testid^="markdown-editor-"]';
+  const sectionRun = run.filter((b) => b.matches(SECTION) || b.querySelector(SECTION));
   tx.report.forEach((sec, i) => {
     for (const block of sectionRun) {
       const el = block.cloneNode(true);
       el.querySelectorAll('[data-slot="button-group"]').forEach((g) => g.remove()); // the demo account's saved preset
+      voiceButtons(el).forEach((b) => { const wrap = b.parentElement; b.remove(); if (!wrap.children.length) wrap.remove(); });
       const w = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.trim() === firstTitle) n.textContent = sec.title;
       const editor = el.matches('[data-testid^="markdown-editor-"]') ? el : el.querySelector('[data-testid^="markdown-editor-"]');
@@ -170,7 +172,7 @@ const BASE = 472 / 426; // reference bezel width at rest / ours
 // Taps of the reference, each on the element of today's UI that plays the same role. The measured path is
 // shifted smoothly around a tap by the difference between where the reference tapped and where our element is.
 const TAPS = [
-  { t: HAND.taps[0], screen: "home-empty", sel: '[data-testid="new-visit-mobile-button"], [data-testid="new-visit"]' },
+  { t: HAND.taps[0], screen: "home-empty", sel: '[data-testid="new-visit-mobile-button"] [data-testid="new-visit"]' },
   { t: HAND.taps[1], screen: "visit-empty", sel: '[data-testid="start-recording"]' },
   { t: HAND.taps[2], screen: "rec", sel: '[data-testid="add-attachment"]' },
   { t: HAND.taps[3], cam: "shutter" },
@@ -178,7 +180,9 @@ const TAPS = [
   { t: HAND.taps[5], screen: "rec-photo-noteform", sel: '[data-testid="inline-textarea-submit"]' },
   { t: HAND.taps[6], screen: "rec-photo-note", sel: '[data-testid="stop-and-generate"]' },
   ...HAND.taps.slice(7, -1).map((t) => ({ t, silent: true })), // the reference's "Create and view" tap: one button less today
-  { t: HAND.taps[HAND.taps.length - 1], screen: "report", sel: '[data-testid="report-export-primary"]' },
+  // The reference copies everything from a button at the top; today's Copy sits at the very end of the page, below the
+  // frame at that moment, so the hand copies the last section from its header instead.
+  { t: HAND.taps[HAND.taps.length - 1], screen: "report", sel: `[data-section="${tx.report.length - 1}"] [data-slot="card-title"] button:last-of-type` },
 ];
 
 /* ---------- Pieces ---------- */
@@ -201,17 +205,21 @@ function toStage(x, y) {
   const s = BASE * z;
   return [cx + (18 + x - 213) * s, cy + (18 + y - 440) * s];
 }
-const cameraAt = (t) => at60(CAM, t);
-function toStageAt(t, x, y) { const keep = cameraNow; cameraNow = cameraAt(t); const p = toStage(x, y); cameraNow = keep; return p; }
 
-function targetPoint(target) {
-  if (Array.isArray(target)) return target;
-  if (target.cam) { const r = $("#cam .shutter").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }
-  const fr = frames[target.screen];
-  const el = [...fr.doc.querySelectorAll(target.sel)].find((e) => e.getBoundingClientRect().width > 0);
+/** Where to tap an element: the point of it closest to where the reference tapped (`near`, stage px), kept off its edges. */
+function targetPoint(target, near) {
+  const box = target.cam ? $("#cam .shutter").getBoundingClientRect() : screenBox(target);
+  const inset = (len) => Math.min(len / 2, Math.max(8, len / 4));
+  const clamp = (v, lo, len) => Math.min(lo + len - inset(len), Math.max(lo + inset(len), v));
+  return [clamp(near[0], box.x, box.width), clamp(near[1], box.y, box.height)];
+}
+/** Stage box of a UI element. */
+function screenBox(target) {
+  const el = [...frames[target.screen].doc.querySelectorAll(target.sel)].find((e) => e.getBoundingClientRect().width > 0);
   if (!el) throw new Error(`hand target not found: ${target.screen} ${target.sel}`);
   const r = el.getBoundingClientRect();
-  return toStage(r.x + r.width / 2, r.y + r.height / 2);
+  const [x0, y0] = toStage(r.x, r.y), [x1, y1] = toStage(r.right, r.bottom);
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
 /** Fingertip of the hand image relative to its centre, in box units (the SVG's 32-unit box), before rotation. */
@@ -220,45 +228,44 @@ const tipOf = (f) => {
   const [cx, cy, box, rot] = f, a = (rot * Math.PI) / 180, k = box / 32;
   return [cx + k * (TIP[0] * Math.cos(a) + TIP[1] * Math.sin(a)), cy + k * (-TIP[0] * Math.sin(a) + TIP[1] * Math.cos(a))];
 };
-let tapShift = null;
-function tapOffsets() {
-  // Where today's element is at the moment of each tap vs where the reference's fingertip was.
-  tapShift = TAPS.map((tap) => {
-    if (tap.silent) return { t: tap.t, dx: 0, dy: 0, silent: true };
+/** Where today's element is at each tap (the scene as it is at that moment) vs where the reference's fingertip was.
+ * Taps without a counterpart today (silent) are no anchors: the hand passes them as the reference does. */
+let anchors = null;
+function measureTaps() {
+  anchors = TAPS.filter((tap) => !tap.silent).map((tap) => {
+    scene(tap.t);
     const ref = tipOf(at60(HAND.frames, tap.t));
-    let p;
-    if (tap.cam) p = toStageAt(tap.t, 195, 844 - 76); // the shutter, centred in the camera bar
-    else {
-      const el = [...frames[tap.screen].doc.querySelectorAll(tap.sel)].find((e) => e.getBoundingClientRect().width > 0);
-      if (!el) throw new Error(`hand target not found: ${tap.screen} ${tap.sel}`);
-      const r = el.getBoundingClientRect();
-      p = toStageAt(tap.t, r.x + r.width / 2, r.y + r.height / 2);
-    }
-    return { t: tap.t, dx: p[0] - ref[0], dy: p[1] - ref[1] };
+    const p = targetPoint(tap, ref);
+    return { i: Math.round(tap.t * 60), d: [p[0] - ref[0], p[1] - ref[1]] };
   });
+  anchors.unshift({ i: 0, d: [0, 0] });
 }
-/** Smooth weight of tap k's correction at time t: full from the approach until the hand leaves. */
-const weight = (t, k) => {
-  const a = tapShift[k].t, prev = k ? tapShift[k - 1].t : -1e9, next = k + 1 < tapShift.length ? tapShift[k + 1].t : 1e9;
-  const inn = ease(phase(t, Math.max(prev + 0.2, a - 0.9), a - 0.15));
-  const out = 1 - ease(phase(t, a + 0.25, Math.min(next - 0.2, a + 1.0)));
-  return Math.min(inn, out);
-};
+// Distance the reference hand has travelled up to each frame: the correction moves in step with it.
+const TRAVEL = HAND.frames.reduce((acc, f, i) => {
+  const g = HAND.frames[i - 1];
+  acc.push(i ? acc[i - 1] + Math.hypot(f[0] - g[0], f[1] - g[1]) : 0);
+  return acc;
+}, []);
+function correction(i) {
+  const k = anchors.findLastIndex((a) => a.i <= i);
+  const a = anchors[k], b = anchors[k + 1];
+  if (!b) return a.d;
+  const run = TRAVEL[b.i] - TRAVEL[a.i];
+  const u = run > 30 ? (TRAVEL[i] - TRAVEL[a.i]) / run : ease((i - a.i) / (b.i - a.i));
+  return [lerp(a.d[0], b.d[0], u), lerp(a.d[1], b.d[1], u)];
+}
 function handAt(t) {
-  if (!tapShift) tapOffsets();
-  const f = at60(HAND.frames, t);
-  if (!f) { hand.style.opacity = "0"; return; }
-  let [cx, cy, box, rot, vis] = f;
-  let dx = 0, dy = 0;
-  tapShift.forEach((s, k) => { const w = weight(t, k); dx += s.dx * w; dy += s.dy * w; });
-  // A tap of the reference that has no counterpart today keeps the hand at full size.
-  const silent = tapShift.find((s) => s.silent && Math.abs(t - s.t) < 0.25);
-  if (silent) box = HAND.rest;
+  const i = Math.min(HAND.frames.length - 1, Math.max(0, Math.round(t * 60)));
+  let [cx, cy, box, rot, vis] = HAND.frames[i];
+  const [dx, dy] = correction(i);
+  // A tap of the reference with no counterpart today: the hand stays at rest size through the press.
+  for (const tap of TAPS.filter((x) => x.silent)) box = lerp(box, HAND.rest, ease(phase(t, tap.t - 0.35, tap.t - 0.2)) * (1 - ease(phase(t, tap.t + 0.45, tap.t + 0.6))));
   hand.style.width = `${box}px`;
   hand.style.transform = `translate(${cx + dx - box / 2}px, ${cy + dy - box / 2}px) rotate(${-rot}deg)`;
   hand.style.opacity = String(vis);
 }
 
+let reportScrollEnd = null;
 function showScreen(t) {
   let cur = SCREENS[0][1], prev = null, start = 0;
   for (const [k, name] of SCREENS) if (t >= k) { prev = cur; cur = name; start = k; }
@@ -401,45 +408,56 @@ function screenDetails(name, t) {
       el.style.opacity = String(p);
       el.style.transform = `translateY(${(1 - p) * 14}px)`;
     });
-    // Scroll through the sections, ending with the last one in view (not the feedback form below).
+    // Scroll through the sections until the last section's copy icon is where the reference tapped at the end.
     const win = frames.report.win;
-    const secs = doc.querySelectorAll("[data-section]");
-    const last = secs[secs.length - 1];
-    const end = last.getBoundingClientRect().bottom + win.scrollY - 700;
+    const end = reportScrollEnd ??= (() => {
+      const tap = TAPS[TAPS.length - 1];
+      const [z, , cy] = at60(CAM, tap.t);
+      const screenY = (tipOf(at60(HAND.frames, tap.t))[1] - cy) / (BASE * z) + 440 - 18;
+      const r = doc.querySelector(tap.sel).getBoundingClientRect();
+      return Math.max(0, Math.min(doc.scrollingElement.scrollHeight - win.innerHeight, r.y + r.height / 2 + win.scrollY - screenY));
+    })();
     win.scrollTo(0, track([[41.4, 0], [44.2, Math.max(0, end)]], t));
   }
 }
 
-/* Logo: the asterisk assembles, rises, the word mark arrives below it, all fades. */
+/* Logo: the eight tuning forks of the brand mark (from the brand's icon sheet) spin in as a blurred ring, turn outwards,
+ * then the mark rises and shrinks while the word mark arrives below it; all fades. Measured frame by frame in the
+ * reference (tools/track-logo.py, tools/track-word.py) and replayed at 60 fps. */
+const LOGO = await (await fetch("../tracks/logo.json")).json();
 async function buildLogo() {
-  const svg = await (await fetch("../../../assets/brand/logo.svg")).text();
-  const paths = [...svg.matchAll(/<path[^>]*d="([^"]+)"/g)].map((m) => m[1]);
-  const isMark = (d) => parseFloat(d.slice(1)) < 33;
-  const NAVY = "#45587a";
-  const mark = paths.filter(isMark), word = paths.filter((d) => !isMark(d));
-  $("#logo").innerHTML =
-    `<svg id="mark" viewBox="0 0 32 32" width="400" height="400">${mark.map((d, i) => `<path d="${d}" fill="${NAVY}" data-ray="${Math.floor(i / 3)}"/>`).join("")}</svg>` +
-    `<svg id="word" viewBox="40 0 110 32" width="1000" height="291">${word.map((d) => `<path d="${d}" fill="${NAVY}"/>`).join("")}</svg>`;
+  const markSvg = await (await fetch("../assets/logo-mark.svg")).text();
+  const kit = await (await fetch("../../../assets/brand/logo.svg")).text();
+  const word = [...kit.matchAll(/<path[^>]*d="([^"]+)"/g)].map((m) => m[1]).filter((d) => parseFloat(d.slice(1)) >= 33);
+  $("#logo").innerHTML = markSvg.replace("<svg", '<svg id="mark"') + `<svg id="word"><g fill="#44597c">${word.map((d) => `<path d="${d}"/>`).join("")}</g></svg>`;
+  const bb = $("#word g").getBBox();
+  $("#word").setAttribute("viewBox", `${bb.x} ${bb.y} ${bb.width} ${bb.height}`);
+  $("#word").dataset.aspect = String(bb.height / bb.width);
 }
+/** Blur beyond the softness every measured frame has (the reference's own anti-aliasing). */
+const extraBlur = (sigma, rest) => Math.sqrt(Math.max(0, sigma * sigma - rest * rest));
 function logo(t) {
+  const i = Math.round((t - LOGO.t0) * 60);
+  const m = LOGO.mark[i], w = LOGO.word[i];
+  $("#logo").style.visibility = m || w ? "visible" : "hidden";
   const mark = $("#mark"), word = $("#word");
-  const on = t > 49.2;
-  $("#logo").style.visibility = on ? "visible" : "hidden";
-  if (!on) return;
-  const a = outEase(phase(t, 49.4, 50.4)); // rays fly in and settle
-  mark.querySelectorAll("path").forEach((p) => {
-    const r = +p.dataset.ray, ang = (r / 8) * Math.PI * 2;
-    p.style.transformOrigin = "16px 16px";
-    p.style.transform = `translate(${Math.cos(ang) * 10 * (1 - a)}px, ${Math.sin(ang) * 10 * (1 - a)}px) rotate(${(1 - a) * 40}deg)`;
-    p.style.opacity = String(clamp(a * 1.6));
-  });
-  const shrink = ease(phase(t, 50.6, 51.8));
-  const size = lerp(400, 230, shrink);
-  const spin = (1 - a) * -60 + shrink * 20;
-  Object.assign(mark.style, { width: `${size}px`, height: `${size}px`, left: `${960 - size / 2}px`, top: `${lerp(340, 190, shrink)}px`, transform: `rotate(${spin}deg)` });
-  const w = outEase(phase(t, 51.7, 52.4));
-  Object.assign(word.style, { left: `${960 - 500}px`, top: `${lerp(560, 500, w)}px`, opacity: String(w) });
-  $("#logo").style.opacity = String(1 - phase(t, 53.2, 53.85));
+  mark.style.display = m ? "block" : "none";
+  if (m) {
+    const [cx, cy, u, R, phi, theta, sigma, a] = m;
+    const half = 66.1 * u;
+    Object.assign(mark.style, { left: `${cx - half}px`, top: `${cy - half}px`, width: `${2 * half}px`, height: `${2 * half}px`, opacity: String(a), filter: `blur(${extraBlur(sigma, LOGO.restBlur.mark)}px)` });
+    mark.querySelectorAll(".fork").forEach((g) => {
+      const b = (+g.dataset.ray * Math.PI) / 4, push = R - LOGO.pivot;
+      const px = LOGO.pivot * Math.sin(b), py = -LOGO.pivot * Math.cos(b);
+      g.setAttribute("transform", `rotate(${phi}) translate(${push * Math.sin(b)} ${-push * Math.cos(b)}) rotate(${theta} ${px} ${py})`);
+    });
+  }
+  word.style.display = w ? "block" : "none";
+  if (w) {
+    const [cx, cy, width, sigma, a] = w;
+    const h = width * +word.dataset.aspect;
+    Object.assign(word.style, { left: `${cx - width / 2}px`, top: `${cy - h / 2}px`, width: `${width}px`, height: `${h}px`, opacity: String(a), filter: `blur(${extraBlur(sigma, LOGO.restBlur.word)}px)` });
+  }
 }
 
 /* ---------- Boot ---------- */
@@ -448,7 +466,7 @@ dress();
 await buildLogo();
 await document.fonts.ready;
 
-window.render = (t) => {
+function scene(t) {
   $("#screen").scrollTop = 0;
   $("#stage").scrollTop = 0;
   phoneTransform(t);
@@ -458,6 +476,10 @@ window.render = (t) => {
   else $("#kbd").style.transform = "translateY(100%)";
   cameraApp(t);
   conversation(t);
+}
+measureTaps();
+window.render = (t) => {
+  scene(t);
   handAt(t);
   logo(t);
 };

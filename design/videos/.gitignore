@@ -4,3 +4,4 @@ out/
 tools/bin/
 package-lock.json
 assets/music/*.mp3
+__pycache__/
