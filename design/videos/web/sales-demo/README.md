@@ -19,12 +19,19 @@ node tools/render.cjs en --stills 12.5,38               #    single frames to ch
   (for languages the app does not have, pl and hu) the UI strings. One model case in all languages: everything the
   report says comes from the inputs shown in the film (conversation, discharge report, note).
 - **Timeline**: `src/film.js` (`render(t)` is a pure function of time; camera, hand, screens, typing, logo).
-  `src/document.html` is the discharge report the doctor photographs.
+  `src/document.html` is the discharge report the doctor photographs. Screen changes follow the reference: pushes on
+  the curve measured there (`PUSH_CURVE`), cross-fades where the reference changes a screen in place.
+- **Recording screen**: `src/recorder.js`, the new dark design (not in the app yet; sizes and colours from the
+  design at 390 px): the photo and the note arrive as cards under the waveform, the note form opens above the keyboard,
+  the photo has no caption. Where the reference camera zooms onto the old layout, the camera is shifted vertically to
+  frame the same thing in the new one (`REFRAME`).
 - **Sound**: voice-over sentences (`voiceover` in `texts/<lang>.json`) start at the times of the voiced Czech
   master; a female voice per language in `voice` (Czech: Jana, as in the app videos; English: Sarah). Music: the licensed
   `bg-track-music.mp3` (brand team, not in git) → `tools/make-music.sh <file>` builds `.cache/music.wav`.
 - **Camera, hand and logo** replay `tracks/*.json`, measured frame by frame in the Czech master
   (`tools/track-*.py`; `hand-to-film.py` and `logo-to-film.py` turn the measurements into tracks):
+  - the camera: `track-camera.py` (bezel boxes; gaps bridged with speed-keeping curves, pixel jitter smoothed), then
+    `track-intro.py` (the motion-blurred slide-in with its fade, which the bezel tracker cannot follow).
   - the hand follows the reference path; each tap is moved onto today's element (the point of it nearest to where
     the reference tapped), and that correction rides on the reference hand's own movement, so the hand never drifts
     while the reference hand rests. Tap targets are measured in the scene as it is at the tap moment.

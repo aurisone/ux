@@ -36,8 +36,6 @@
     "return": "return"
   },
   "note": "BP 110/60",
-  "photoTitle": "Discharge report – internal medicine",
-  "recordingSummary": "Mrs. Novotná: back pain, worsening cough, fatigue while taking Mirtazapine.",
   "report": [
     {
       "title": "History",
@@ -184,5 +182,15 @@
       "Auris One, your smart assistant."
     ]
   ],
-  "voice": "EXAVITQu4vr4xnSDxMaL"
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "recorder": {
+    "listening": "LISTENING",
+    "note": "Note",
+    "attach": "Attachment",
+    "generate": "Stop and generate",
+    "stop": "Stop",
+    "placeholder": "Write or paste a note about the visit… (Enter adds, Shift+Enter new line)",
+    "cancel": "Cancel",
+    "add": "Add note"
+  }
 }

@@ -36,8 +36,6 @@
     "return": "zadať"
   },
   "note": "TK 110/60",
-  "photoTitle": "Prepúšťacia správa – interné oddelenie",
-  "recordingSummary": "Pani Novotná: bolesť chrbta, zhoršujúci sa kašeľ, únava pri užívaní Mirtazapínu.",
   "report": [
     {
       "title": "Anamnéza",
@@ -100,5 +98,15 @@
       ]
     ],
     "signature": "MUDr. Ján Šafanda, ošetrujúci lekár"
+  },
+  "recorder": {
+    "listening": "POČÚVAM",
+    "note": "Poznámka",
+    "attach": "Príloha",
+    "generate": "Ukončiť a vygenerovať",
+    "stop": "Ukončiť",
+    "placeholder": "Napíšte alebo vložte poznámku k návšteve… (Enter pridá, Shift+Enter nový riadok)",
+    "cancel": "Zrušiť",
+    "add": "Pridať poznámku"
   }
 }

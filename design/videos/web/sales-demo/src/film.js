@@ -1,5 +1,7 @@
 // Sales demo film: a pure function of time. render(t) sets every element for second t, so the renderer can capture
 // frame by frame (60 fps) and every language gets the same timing. Timeline after the reference "Sales demo 1080p EN".
+import { buildRecorder, updateRecorder } from "./recorder.js";
+
 const params = new URLSearchParams(location.search);
 const LANG = params.get("lang") || "en";
 const tx = await (await fetch(`../texts/${LANG}.json`)).json();
@@ -26,7 +28,7 @@ function track(keys, t) {
 }
 
 /* ---------- Screens: snapshots of the real app UI, texts swapped for this language ---------- */
-const SNAP = ["home-empty", "visit-empty", "rec", "rec-photo", "rec-photo-noteform", "rec-photo-note", "report-preparing", "report"];
+const SNAP = ["home-empty", "visit-empty", "report-preparing", "report"]; // the recording screen is the new design: recorder.js
 const frames = {};
 const REPLACE = new Map(Object.entries(tx.ui));
 
@@ -89,15 +91,6 @@ function dress() {
     });
     doc.querySelectorAll('[data-testid="recording-visualizer"]').forEach((c) => (c.width = c.clientWidth * 2, c.height = c.clientHeight * 2));
   }
-  // Photo card caption: the app first writes "Photo", then the document's title once it has read it.
-  for (const name of ["rec-photo", "rec-photo-noteform", "rec-photo-note"]) {
-    const card = frames[name].doc.querySelector('[data-testid="attachment-gallery-kebab-menu"]')?.closest('[data-slot="card"]');
-    const cap = card && [...card.querySelectorAll("i, div")].reverse().find((e) => !e.children.length && e.textContent.trim());
-    if (cap) {
-      cap.dataset.caption = "1";
-      if (name !== "rec-photo") { const div = document.createElement("div"); div.textContent = tx.photoTitle; cap.replaceWith(div); div.dataset.caption = "1"; }
-    }
-  }
   // Report: our sections in place of the captured ones.
   const rd = frames.report.doc;
   const cards = [...rd.querySelectorAll('[data-slot="card-title"]')].filter((c) => c.closest('[data-testid="report-content"]') && c.querySelector('[data-slot="badge"]'));
@@ -148,24 +141,27 @@ function dress() {
 
 /* ---------- Timeline (seconds), after the Czech master "Sales demo HD" (53.9 s, with voice-over) ---------- */
 const REC_START = 6.95;
-const fmt = (s) => `00:00:${String(Math.max(0, Math.floor(s))).padStart(2, "0")}`;
 const DURATION = 53.9;
 
+// Screen changes as the reference makes them: a push (new screen from the right, on the measured curve below) or an
+// in-place change (cross-fade, where the reference changes the screen without moving it).
 const SCREENS = [
   [0, "home-empty"],
-  [3.0, "visit-empty"],
-  [6.35, "rec"],
-  [22.55, "rec-photo"],
-  [27.2, "rec-photo-noteform"],
-  [29.6, "rec-photo-note"],
-  [32.65, "report-preparing"],
-  [37.0, "report"],
+  [2.85, "visit-empty", "push"],
+  [5.95, "recorder", "fade", 0.3],
+  [32.83, "report-preparing", "fade", 0.4],
+  [36.85, "report", "fade", 0.3],
 ];
-const PUSH = [[3.0, 0.32], [6.35, 0.32], [32.65, 0.32]]; // screens that slide in from the right
+// Progress of a screen push over time (60 fps), measured in the reference (the camera leaving at 22.28 s; the pushes at
+// 2.85 s and 18.67 s follow the same curve): slow start, fast middle, long tail.
+const PUSH_CURVE = [0, 0, 1, 2, 4, 6, 9, 13, 17, 23, 30, 39, 51, 65, 84, 109, 140, 171, 201, 225, 246, 263, 278, 290, 301, 311, 320, 328, 335, 342, 347, 353, 358, 362, 366, 370, 373, 376, 379, 382, 384, 387, 388, 390, 391, 393, 394, 395, 396, 397, 397, 398, 398, 399, 399].map((x) => x / 399);
+const pushAt = (t, start) => { const f = (t - start) * 60, i = Math.floor(f); return i < 0 ? 0 : i >= PUSH_CURVE.length - 1 ? 1 : lerp(PUSH_CURVE[i], PUSH_CURVE[i + 1], f - i); };
+const PUSH_LEN = PUSH_CURVE.length / 60;
 const PHONE_FADE = [48.65, 49.35];
 
 // Camera and hand: measured frame by frame in the reference (tools/track-*.py), replayed 1:1 at 60 fps.
-const CAM = (await (await fetch("../tracks/camera.json")).json()).camera;
+const { camera: CAM, intro: INTRO } = await (await fetch("../tracks/camera.json")).json();
+const INTRO_END = INTRO.length / 60;
 const HAND = (await (await fetch("../tracks/hand.json")).json());
 const BASE = 472 / 426; // reference bezel width at rest / ours
 
@@ -174,11 +170,11 @@ const BASE = 472 / 426; // reference bezel width at rest / ours
 const TAPS = [
   { t: HAND.taps[0], screen: "home-empty", sel: '[data-testid="new-visit-mobile-button"] [data-testid="new-visit"]' },
   { t: HAND.taps[1], screen: "visit-empty", sel: '[data-testid="start-recording"]' },
-  { t: HAND.taps[2], screen: "rec", sel: '[data-testid="add-attachment"]' },
+  { t: HAND.taps[2], screen: "recorder", sel: '[data-rec="attach"]' },
   { t: HAND.taps[3], cam: "shutter" },
-  { t: HAND.taps[4], screen: "rec-photo", sel: '[data-testid="add-note-button"]' },
-  { t: HAND.taps[5], screen: "rec-photo-noteform", sel: '[data-testid="inline-textarea-submit"]' },
-  { t: HAND.taps[6], screen: "rec-photo-note", sel: '[data-testid="stop-and-generate"]' },
+  { t: HAND.taps[4], screen: "recorder", sel: '[data-rec="note"]' },
+  { t: HAND.taps[5], screen: "recorder", sel: '[data-rec="add"]' },
+  { t: HAND.taps[6], screen: "recorder", sel: '[data-rec="generate"]' },
   ...HAND.taps.slice(7, -1).map((t) => ({ t, silent: true })), // the reference's "Create and view" tap: one button less today
   // The reference copies everything from a button at the top; today's Copy sits at the very end of the page, below the
   // frame at that moment, so the hand copies the last section from its header instead.
@@ -191,12 +187,43 @@ const hand = $("#hand");
 let cameraNow = [1, 960, 540];
 
 const at60 = (arr, t) => arr[Math.min(arr.length - 1, Math.max(0, Math.round(t * 60)))];
+/* The reference camera zooms onto the old recording layout (timer at the top, toolbar at the bottom). While it is
+ * zoomed in there, it is shifted vertically to frame the same thing in the new layout: the timer, or the tapped element
+ * right where the reference tapped (so the hand keeps the reference path). The shift grows and shrinks with the zoom. */
+const REFRAME = [
+  { from: 6.04, to: 9.6, at: 7.5, sel: ".timer", pan: [6.04, 6.62] }, // already zoomed in: rides on the camera's pan
+  { from: 15.9, to: 18.6, tap: 2 }, // windows run from zoom at rest to zoom at rest
+  { from: 23.5, to: 27.2, tap: 4 },
+];
+function measureReframe() {
+  for (const r of REFRAME) {
+    const t = r.tap === undefined ? r.at : TAPS[r.tap].t;
+    const [z, , cy] = at60(CAM, t);
+    recorder(t);
+    const el = frames.recorder.doc.querySelector(r.sel ?? TAPS[r.tap].sel).getBoundingClientRect();
+    const refY = r.tap === undefined ? 540 : tipOf(at60(HAND.frames, t))[1]; // stage y the reference looks at / tapped
+    r.shift = el.y + el.height / 2 - ((refY - cy) / (BASE * z) + 440 - 18); // screen px
+    r.zoom = Math.max(...CAM.slice(Math.round(r.from * 60), Math.round(r.to * 60)).map((c) => c[0]));
+  }
+}
+const centreY = (t) => { const [z, , cy] = at60(CAM, t); return (540 - cy) / (BASE * z); }; // screen y at the stage centre
+function reframe(t, z) {
+  const r = REFRAME.find((x) => t >= x.from && t < x.to);
+  if (!r) return 0;
+  const pan = r.pan ? clamp((centreY(t) - centreY(r.pan[0])) / (centreY(r.pan[1]) - centreY(r.pan[0]))) : 1;
+  return r.shift * Math.min(pan, clamp((z - 1) / (r.zoom - 1)));
+}
 function phoneTransform(t) {
-  const [z, cx, cy] = at60(CAM, t);
+  const [z, cx, cyRef] = at60(CAM, t);
+  const cy = cyRef - reframe(t, z) * BASE * z;
   cameraNow = [z, cx, cy];
   const s = BASE * z;
   phone.style.transform = `translate(${cx - 213 * s}px, ${cy - 440 * s}px) scale(${s})`;
-  phone.style.opacity = String(1 - phase(t, ...PHONE_FADE));
+  phone.style.opacity = String((INTRO[Math.round(t * 60)] ?? 1) * (1 - phase(t, ...PHONE_FADE)));
+  // The slide-in is motion-blurred in the reference (half the travel per frame); later camera moves are sharp.
+  const blur = t < INTRO_END ? (0.5 * Math.abs(cyRef - at60(CAM, t - 1 / 60)[2])) / s : 0;
+  phone.style.filter = blur > 0.3 ? "url(#motion)" : "";
+  if (blur > 0.3) $("#motion feGaussianBlur").setAttribute("stdDeviation", `0 ${blur}`);
 }
 
 /** Stage point of a screen-space point (390x844 CSS px). */
@@ -267,41 +294,23 @@ function handAt(t) {
 
 let reportScrollEnd = null;
 function showScreen(t) {
-  let cur = SCREENS[0][1], prev = null, start = 0;
-  for (const [k, name] of SCREENS) if (t >= k) { prev = cur; cur = name; start = k; }
-  const push = PUSH.find(([k]) => k === start);
+  let k = 0;
+  while (k + 1 < SCREENS.length && t >= SCREENS[k + 1][0]) k++;
+  const [start, cur, kind, dur = PUSH_LEN] = SCREENS[k];
+  const prev = k ? SCREENS[k - 1][1] : null;
+  const changing = kind && t < start + (kind === "push" ? PUSH_LEN : dur);
   for (const [name, { f }] of Object.entries(frames)) {
-    const visible = name === cur || (push && name === prev && t < start + push[1]);
-    f.style.visibility = visible ? "visible" : "hidden";
+    f.style.visibility = name === cur || (changing && name === prev) ? "visible" : "hidden";
     f.style.transform = "";
+    f.style.opacity = "";
     f.style.zIndex = name === cur ? "2" : "1";
   }
-  if (push && t < start + push[1]) {
-    const p = outEase(phase(t, start, start + push[1]));
+  if (changing && kind === "push") {
+    const p = pushAt(t, start);
     frames[cur].f.style.transform = `translateX(${(1 - p) * 390}px)`;
-    if (prev) frames[prev].f.style.transform = `translateX(${-p * 120}px)`;
-  }
+    frames[prev].f.style.transform = `translateX(${-p * 390}px)`;
+  } else if (changing) frames[cur].f.style.opacity = String(ease(phase(t, start, start + dur)));
   return cur;
-}
-
-function liveRecording(name, t) {
-  const fr = frames[name];
-  if (!fr) return;
-  const timer = [...fr.doc.querySelectorAll("*")].find((e) => !e.children.length && /^\d\d:\d\d:\d\d$/.test(e.textContent.trim()) && e.closest("header"));
-  if (timer) timer.textContent = fmt(t - REC_START);
-  const c = fr.doc.querySelector('[data-testid="recording-visualizer"]');
-  if (c) {
-    const g = c.getContext("2d");
-    g.clearRect(0, 0, c.width, c.height);
-    g.fillStyle = "#e5484d";
-    const n = 40, w = c.width / n;
-    for (let i = 0; i < n; i++) {
-      const env = Math.exp(-Math.pow((i - n / 2) / (n / 4.5), 2));
-      const v = 0.12 + env * 0.88 * Math.abs(Math.sin(t * 7.3 + i * 1.7) * Math.sin(t * 3.1 + i * 0.6));
-      const h = Math.max(4, v * c.height * 0.9);
-      g.fillRect(i * w + w * 0.3, (c.height - h) / 2, w * 0.4, h);
-    }
-  }
 }
 
 function typed(text, t, a, cps = 26) {
@@ -346,18 +355,24 @@ function conversation(t) {
 }
 
 /* iOS camera with the document in front of it. */
+// Pushed in as a white page at 18.67 s, the camera image fades in from white, and at 22.28 s the camera slides out to
+// the right while the recording screen comes back from the left (all as in the reference).
+const CAM_IN = 18.67, CAM_OUT = 22.28;
 function cameraApp(t) {
   const cam = $("#cam");
   if (!cam.children.length) {
-    cam.innerHTML = `<div class="status"><span>9:41</span><span>▮▮▮ ◔ ▬</span></div><div class="title">${tx.camera}</div><div class="close">✕</div>
+    cam.innerHTML = `<div class="ui"><div class="status"><span>9:41</span><span>▮▮▮ ◔ ▬</span></div><div class="title">${tx.camera}</div><div class="close">✕</div>
       <div class="view"><img src="${DOC_IMG}"></div>
-      <div class="bar"><div class="side" style="left:40px">1×</div><div class="shutter"><i></i></div><div class="side" style="right:40px">ϟ</div></div>`;
+      <div class="bar"><div class="side" style="left:40px">1×</div><div class="shutter"><i></i></div><div class="side" style="right:40px">ϟ</div></div></div>`;
   }
-  const on = t >= 19.5 && t < 22.55;
+  const on = t >= CAM_IN && t < CAM_OUT + PUSH_LEN;
   cam.style.display = on ? "block" : "none";
-  cam.style.opacity = String(phase(t, 19.5, 19.85));
+  if (!on) return;
+  const x = t < CAM_OUT ? (1 - pushAt(t, CAM_IN)) * 390 : pushAt(t, CAM_OUT) * 390;
+  cam.style.transform = `translateX(${x}px)`;
+  frames.recorder.f.style.transform = `translateX(${x - 390}px)`;
+  $(".ui", cam).style.opacity = String(ease(phase(t, 19.6, 20.45)));
   $(".view img", cam).style.transform = `rotate(${-1.2 + 0.4 * Math.sin(t * 1.3)}deg) translate(${2 * Math.sin(t * 0.9)}px, ${2 * Math.cos(t * 1.1)}px)`;
-  $("#flash").style.opacity = String(Math.max(phase(t, 18.7, 19.0) * (1 - phase(t, 19.5, 19.8)), t > TAPS[3].t ? 1 - phase(t, TAPS[3].t, TAPS[3].t + 0.5) : 0));
 }
 
 /* Keyboard while typing the note. */
@@ -372,34 +387,34 @@ function keyboard(t) {
   }
   const up = phase(t, 27.4, 27.75) * (1 - phase(t, 29.4, 29.7));
   kbd.style.transform = `translateY(${(1 - outEase(up)) * 100}%)`;
-  // Typing the note; the key being pressed lights up.
-  const ta = frames["rec-photo-noteform"].doc.querySelector("textarea");
-  const text = typed(tx.note, t, 27.9, 7);
-  ta.value = text;
-  ta.textContent = text;
+  // The key being pressed lights up while the note is typed.
+  const text = typed(tx.note, t, NOTE_TYPING, NOTE_CPS);
   const last = text.slice(-1).toLowerCase();
-  const fresh = t > 27.9 && ((t - 27.9) * 7) % 1 < 0.45;
+  const fresh = t > NOTE_TYPING && ((t - NOTE_TYPING) * NOTE_CPS) % 1 < 0.45;
   kbd.querySelectorAll(".k").forEach((k) => k.classList.toggle("on", fresh && k.dataset.k === last));
 }
 
+/* The recording screen: photo card after the camera, note form with the keyboard, note card after saving. */
+const NOTE_TYPING = 27.9, NOTE_CPS = 7;
+const press = (tap, t) => (tap ? Math.max(0, 1 - Math.abs(t - tap.t) / 0.15) : 0);
+function recorder(t) {
+  const tapOf = (sel) => TAPS.find((x) => x.sel === `[data-rec="${sel}"]`);
+  const formOpen = ease(phase(t, 27.2, 27.45)) * (1 - ease(phase(t, 29.5, 29.75)));
+  updateRecorder(frames.recorder, t, {
+    elapsed: t - REC_START,
+    photo: ease(phase(t, 23.05, 23.45)), // the photo card arrives once the camera has gone
+    note: ease(phase(t, 29.55, 29.9)),
+    form: formOpen,
+    lift: ease(phase(t, 27.2, 27.6)) * (1 - ease(phase(t, 29.45, 29.85))),
+    keyboardTop: 844 - 300,
+    text: typed(tx.note, t, NOTE_TYPING, NOTE_CPS),
+    focus: formOpen > 0.5,
+    press: Object.fromEntries(["attach", "note", "add", "generate"].map((k) => [k, press(tapOf(k), t)])),
+  });
+}
+
 function screenDetails(name, t) {
-  if (["rec", "rec-photo", "rec-photo-noteform", "rec-photo-note"].includes(name)) liveRecording(name, t);
-  if (name === "rec-photo") {
-    const cap = frames["rec-photo"].doc.querySelector("[data-caption]");
-    // "Photo" until Auris has read the document, then its title types in.
-    if (cap) {
-      if (t < 23.95) { cap.textContent = cap.dataset.label ?? (cap.dataset.label = cap.textContent); cap.style.fontStyle = "italic"; }
-      else { cap.textContent = typed(tx.photoTitle, t, 23.95, 30); cap.style.fontStyle = "normal"; }
-    }
-  }
-  if (name === "stopped") {
-    const sd = frames.stopped.doc;
-    const card = sd.querySelector('[data-testid="recording-kebab-menu"]')?.closest('[data-slot="card"]');
-    // Scroll only inside the snapshot (scrollIntoView would also scroll the film page around the phone).
-    if (card && !card.dataset.scrolled) { card.dataset.scrolled = "1"; frames.stopped.win.scrollTo(0, card.getBoundingClientRect().top + frames.stopped.win.scrollY - 300); }
-    const s = sd.querySelector("[data-summary]");
-    if (s) s.textContent = typed(tx.recordingSummary, t, 33.1, 34);
-  }
+  if (name === "recorder") recorder(t);
   if (name === "report") {
     const doc = frames.report.doc;
     doc.querySelectorAll("[data-section]").forEach((el) => {
@@ -417,7 +432,10 @@ function screenDetails(name, t) {
       const r = doc.querySelector(tap.sel).getBoundingClientRect();
       return Math.max(0, Math.min(doc.scrollingElement.scrollHeight - win.innerHeight, r.y + r.height / 2 + win.scrollY - screenY));
     })();
-    win.scrollTo(0, track([[41.4, 0], [44.2, Math.max(0, end)]], t));
+    // Scrolling snaps to whole pixels (a slow scroll would step); the fraction goes into a transform.
+    const y = track([[41.4, 0], [44.2, Math.max(0, end)]], t);
+    win.scrollTo(0, Math.floor(y));
+    doc.body.style.transform = `translateY(${Math.floor(y) - y}px)`;
   }
 }
 
@@ -462,6 +480,7 @@ function logo(t) {
 
 /* ---------- Boot ---------- */
 for (const name of SNAP) await loadScreen(name);
+frames.recorder = await buildRecorder($("#screens"), tx.recorder, tx.note, DOC_IMG, new URL("../.cache/ui/", location.href).href);
 dress();
 await buildLogo();
 await document.fonts.ready;
@@ -472,11 +491,12 @@ function scene(t) {
   phoneTransform(t);
   const cur = showScreen(t);
   screenDetails(cur, t);
-  if (cur === "rec-photo-noteform" || (t > 27.1 && t < 29.8)) keyboard(t);
+  if (t > 27.1 && t < 29.8) keyboard(t);
   else $("#kbd").style.transform = "translateY(100%)";
   cameraApp(t);
   conversation(t);
 }
+measureReframe();
 measureTaps();
 window.render = (t) => {
   scene(t);

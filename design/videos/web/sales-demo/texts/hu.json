@@ -65,8 +65,6 @@
     "return": "return"
   },
   "note": "RR 110/60",
-  "photoTitle": "Zárójelentés – belgyógyászati osztály",
-  "recordingSummary": "Novotná asszony: hátfájás, erősödő köhögés, fáradtság a mirtazapin szedése mellett.",
   "report": [
     {
       "title": "Anamnézis",
@@ -129,5 +127,15 @@
       ]
     ],
     "signature": "Dr. Jan Šafanda, kezelőorvos"
+  },
+  "recorder": {
+    "listening": "FIGYELEK",
+    "note": "Jegyzet",
+    "attach": "Melléklet",
+    "generate": "Befejezés és generálás",
+    "stop": "Befejezés",
+    "placeholder": "Írjon vagy illesszen be jegyzetet a vizithez… (Enter: hozzáadás, Shift+Enter: új sor)",
+    "cancel": "Mégse",
+    "add": "Jegyzet hozzáadása"
   }
 }

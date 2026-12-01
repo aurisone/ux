@@ -65,8 +65,6 @@
     "return": "return"
   },
   "note": "RR 110/60",
-  "photoTitle": "Wypis ze szpitala – oddział wewnętrzny",
-  "recordingSummary": "Pani Novotná: ból pleców, nasilający się kaszel, zmęczenie podczas przyjmowania mirtazapiny.",
   "report": [
     {
       "title": "Wywiad",
@@ -129,5 +127,15 @@
       ]
     ],
     "signature": "lek. Jan Šafanda, lekarz prowadzący"
+  },
+  "recorder": {
+    "listening": "SŁUCHAM",
+    "note": "Notatka",
+    "attach": "Załącznik",
+    "generate": "Zakończ i wygeneruj",
+    "stop": "Zakończ",
+    "placeholder": "Napisz lub wklej notatkę do wizyty… (Enter dodaje, Shift+Enter nowa linia)",
+    "cancel": "Anuluj",
+    "add": "Dodaj notatkę"
   }
 }
