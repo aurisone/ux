@@ -137,5 +137,6 @@
     "placeholder": "Írjon vagy illesszen be jegyzetet a vizithez… (Enter: hozzáadás, Shift+Enter: új sor)",
     "cancel": "Mégse",
     "add": "Jegyzet hozzáadása"
-  }
+  },
+  "newVisit": "Új vizit"
 }

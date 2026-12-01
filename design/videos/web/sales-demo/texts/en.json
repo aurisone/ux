@@ -192,5 +192,6 @@
     "placeholder": "Write or paste a note about the visit… (Enter adds, Shift+Enter new line)",
     "cancel": "Cancel",
     "add": "Add note"
-  }
+  },
+  "newVisit": "New visit"
 }

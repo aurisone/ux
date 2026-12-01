@@ -137,5 +137,6 @@
     "placeholder": "Napisz lub wklej notatkę do wizyty… (Enter dodaje, Shift+Enter nowa linia)",
     "cancel": "Anuluj",
     "add": "Dodaj notatkę"
-  }
+  },
+  "newVisit": "Nowa wizyta"
 }

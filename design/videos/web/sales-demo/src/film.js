@@ -52,6 +52,9 @@ function simplify(doc) {
   doc.querySelectorAll('[data-testid="visit-type-panel"] .text-muted-foreground').forEach((e) => (e.style.display = "none"));
   doc.querySelectorAll('[data-testid="page-header-title"] [data-slot="badge"]').forEach((e) => (e.style.display = "none"));
   doc.querySelectorAll('[data-testid="stop-recording-top"], [data-testid="stop-recording"]').forEach((e) => (e.style.display = "none"));
+  // No switching between inputs and the generated report, no rating card under the report.
+  doc.querySelectorAll('[data-slot="tabs-list"]').forEach((e) => (e.parentElement.style.display = "none"));
+  doc.querySelectorAll('[data-slot="card"]').forEach((c) => { if (c.querySelector("textarea") && c.closest('[data-testid="report-page"], main')) c.parentElement.style.display = "none"; });
   const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) if (AUDIO_INFO.test(n.textContent)) (n.parentElement.closest("p, div") ?? n.parentElement).style.display = "none";
 }
@@ -71,8 +74,36 @@ async function loadScreen(name) {
 
 const DOC_IMG = new URL(`../.cache/doc-${LANG}.png`, location.href).href;
 
+/** "New visit" alone: no template menu next to it. */
+function newVisitButton(doc) {
+  const bar = doc.querySelector('[data-testid="new-visit-mobile-button"]');
+  if (!bar) return;
+  bar.querySelectorAll('[data-testid="new-visit-types-dropdown"], [data-slot="button-group-separator"]').forEach((e) => e.remove());
+  const b = bar.querySelector('[data-testid="new-visit"]');
+  b.querySelector("span").textContent = tx.newVisit;
+  Object.assign(b.style, { borderRadius: "9999px", justifyContent: "center" });
+}
+
+/** One large Copy under the whole report, in place of today's bar with version, language, Edit and Copy. */
+function copyButton(doc) {
+  const primary = doc.querySelector('[data-testid="report-export-primary"]');
+  const bar = primary.closest(".sticky");
+  const copy = primary.cloneNode(true);
+  copy.removeAttribute("data-testid");
+  copy.dataset.filmCopy = "1";
+  Object.assign(copy.style, { height: "52px", padding: "0 40px", fontSize: "17px", gap: "10px", borderRadius: "9999px", background: "#384d70", color: "#fbfcfe" });
+  copy.querySelector("svg").setAttribute("style", "width:20px;height:20px");
+  const row = doc.createElement("div");
+  Object.assign(row.style, { display: "flex", justifyContent: "center", padding: "20px 0 160px" }); // room to scroll it well into the frame
+  row.append(copy);
+  bar.before(row);
+  bar.style.display = "none";
+}
+
 /** Data the app showed during capture replaced by the model case. */
 function dress() {
+  newVisitButton(frames["home-empty"].doc);
+  copyButton(frames.report.doc);
   for (const { doc } of Object.values(frames)) {
     doc.querySelectorAll("img").forEach((img) => {
       img.src = DOC_IMG;
@@ -176,9 +207,7 @@ const TAPS = [
   { t: HAND.taps[5], screen: "recorder", sel: '[data-rec="add"]' },
   { t: HAND.taps[6], screen: "recorder", sel: '[data-rec="generate"]' },
   ...HAND.taps.slice(7, -1).map((t) => ({ t, silent: true })), // the reference's "Create and view" tap: one button less today
-  // The reference copies everything from a button at the top; today's Copy sits at the very end of the page, below the
-  // frame at that moment, so the hand copies the last section from its header instead.
-  { t: HAND.taps[HAND.taps.length - 1], screen: "report", sel: `[data-section="${tx.report.length - 1}"] [data-slot="card-title"] button:last-of-type` },
+  { t: HAND.taps[HAND.taps.length - 1], screen: "report", sel: "[data-film-copy]" },
 ];
 
 /* ---------- Pieces ---------- */

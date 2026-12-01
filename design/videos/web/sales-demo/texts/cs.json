@@ -109,5 +109,6 @@
     "placeholder": "Napište nebo vložte poznámku k návštěvě… (Enter přidá, Shift+Enter nový řádek)",
     "cancel": "Zrušit",
     "add": "Přidat poznámku"
-  }
+  },
+  "newVisit": "Nová návštěva"
 }

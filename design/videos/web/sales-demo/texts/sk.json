@@ -108,5 +108,6 @@
     "placeholder": "Napíšte alebo vložte poznámku k návšteve… (Enter pridá, Shift+Enter nový riadok)",
     "cancel": "Zrušiť",
     "add": "Pridať poznámku"
-  }
+  },
+  "newVisit": "Nová návšteva"
 }
