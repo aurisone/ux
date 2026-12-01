@@ -11,21 +11,37 @@
     "doctor": "Doctor",
     "patient": "Patient",
     "lines": [
-      ["doctor", "How are you feeling today, Mrs. Novotná?"],
-      ["patient", "My back hurts and my cough has gotten worse…"],
-      ["doctor", "Does the Mirtazapine help?"],
-      ["patient", "It helps me sleep, but I'm tired all the time :/"]
+      [
+        "doctor",
+        "How are you feeling today, Mrs. Novotná?"
+      ],
+      [
+        "patient",
+        "My back hurts and my cough has gotten worse…"
+      ],
+      [
+        "doctor",
+        "Does the Mirtazapine help?"
+      ],
+      [
+        "patient",
+        "It helps me sleep, but I'm tired all the time :/"
+      ]
     ]
   },
   "camera": "Camera",
-  "keyboard": { "layout": "qwerty", "space": "space", "return": "return" },
+  "keyboard": {
+    "layout": "qwerty",
+    "space": "space",
+    "return": "return"
+  },
   "note": "BP 110/60",
   "photoTitle": "Discharge report – internal medicine",
   "recordingSummary": "Mrs. Novotná: back pain, worsening cough, fatigue while taking Mirtazapine.",
   "report": [
     {
       "title": "History",
-      "html": "<p><strong>PMH:</strong> carcinoma of the pancreatic body, s/p distal pancreatectomy and splenectomy (10/2024), relapse 01/2025; type 2 diabetes mellitus; arterial hypertension. Hospitalised at the internal medicine department 12–20 Feb 2025.</p><p><strong>Medication:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25,000 1-1-1, Mirtazapine 15 mg 0-0-1.</p><p><strong>Allergies:</strong> not stated.</p>"
+      "html": "<p><strong>PMH:</strong> carcinoma of the pancreatic body, s/p distal pancreatectomy and splenectomy (10/2024), relapse 01/2025; type 2 diabetes mellitus; arterial hypertension. Hospitalised at the internal medicine department 12–20 Feb 2025.</p><p><strong>Medication:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25,000 1-1-1, Mirtazapine 15 mg 0-0-1.</p><p><strong>Allergies:</strong> none known.</p>"
     },
     {
       "title": "Subj.",
@@ -45,20 +61,85 @@
     }
   ],
   "doc": {
-    "hospital": "University Hospital · Department of Internal Medicine",
+    "crest": "UH",
+    "hospital": "University Hospital",
+    "department": "Department of Internal Medicine · Inpatient Ward B",
+    "address": [
+      "12 Hospital Street",
+      "Tel. +420 222 111 000"
+    ],
     "title": "DISCHARGE REPORT",
     "rows": [
-      ["Patient", "NOVOTNÁ Marie"],
-      ["Date of birth", "4 Feb 1947"],
-      ["Admitted", "12 Feb 2025"],
-      ["Discharged", "20 Feb 2025"]
+      [
+        "Patient",
+        "NOVOTNÁ Marie"
+      ],
+      [
+        "Date of birth",
+        "4 Feb 1947"
+      ],
+      [
+        "Admitted",
+        "12 Feb 2025"
+      ],
+      [
+        "Discharged",
+        "20 Feb 2025"
+      ],
+      [
+        "Insurance",
+        "111"
+      ],
+      [
+        "Attending",
+        "J. Šafanda, MD"
+      ]
     ],
     "sections": [
-      ["Diagnoses", "Carcinoma of the pancreatic body, relapse 01/2025. S/p distal pancreatectomy and splenectomy (10/2024). Type 2 diabetes mellitus. Arterial hypertension."],
-      ["Course of hospitalisation", "Admitted for loss of appetite and weight loss. Nutritional support started. Mirtazapine introduced at night for loss of appetite and insomnia. Discharged in a stable condition."],
-      ["Medication on discharge", "Siofor 500 mg 1-0-1 · Prestarium 5 mg 1-0-0 · Controloc 40 mg 1-0-0 · Kreon 25,000 1-1-1 · Mirtazapine 15 mg 0-0-1"],
-      ["Recommendation", "Follow-up with the general practitioner within 2 weeks."]
+      [
+        "Reason for admission",
+        "Loss of appetite and weight loss (6 kg over 2 months) in a patient with a relapse of pancreatic carcinoma."
+      ],
+      [
+        "Diagnoses",
+        [
+          "C25.1 Carcinoma of the pancreatic body, relapse 01/2025",
+          "Status post distal pancreatectomy and splenectomy (10/2024)",
+          "E11.9 Type 2 diabetes mellitus",
+          "I10 Arterial hypertension"
+        ]
+      ],
+      [
+        "Medical history",
+        "Distal pancreatectomy with splenectomy 10/2024, relapse confirmed 01/2025, followed by the oncology outpatient clinic. Type 2 diabetes on oral treatment. Arterial hypertension on treatment. Allergies: none known. Lives alone, fully mobile."
+      ],
+      [
+        "Course of hospitalisation",
+        "Admitted for loss of appetite and weight loss. Nutritional support started with good tolerance. Mirtazapine introduced at night for loss of appetite and insomnia. Blood glucose controlled on oral treatment. Discharged home in a stable condition."
+      ],
+      [
+        "Medication on discharge",
+        [
+          "Siofor 500 mg 1-0-1",
+          "Prestarium 5 mg 1-0-0",
+          "Controloc 40 mg 1-0-0",
+          "Kreon 25,000 1-1-1",
+          "Mirtazapine 15 mg 0-0-1"
+        ]
+      ],
+      [
+        "Recommendation",
+        "Follow-up with the general practitioner within 2 weeks. Next appointment at the oncology outpatient clinic as scheduled."
+      ]
     ],
-    "signature": "MUDr. Jan Šafanda, attending physician"
+    "stamp": [
+      "University Hospital",
+      "Dept. of Internal Medicine",
+      "ID 01234567"
+    ],
+    "scribble": "J. Šafanda",
+    "signature": "Jan Šafanda, MD, attending physician",
+    "footer": "Printed 20 Feb 2025, 10:42",
+    "page": "Page 1 of 1"
   }
 }
