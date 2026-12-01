@@ -1,0 +1,64 @@
+{
+  "uiLang": "en",
+  "htmlLang": "en",
+  "ui": {},
+  "visitName": "Visit 1",
+  "template": {
+    "name": "Outpatient report",
+    "desc": "Structured record of an outpatient visit in the format: History | Subj. | Obj. | Conclusion | Th.+Rec."
+  },
+  "conversation": {
+    "doctor": "Doctor",
+    "patient": "Patient",
+    "lines": [
+      ["doctor", "How are you feeling today, Mrs. Novotná?"],
+      ["patient", "My back hurts and my cough has gotten worse…"],
+      ["doctor", "Does the Mirtazapine help?"],
+      ["patient", "It helps me sleep, but I'm tired all the time :/"]
+    ]
+  },
+  "camera": "Camera",
+  "keyboard": { "layout": "qwerty", "space": "space", "return": "return" },
+  "note": "BP 110/60",
+  "photoTitle": "Discharge report – internal medicine",
+  "recordingSummary": "Mrs. Novotná: back pain, worsening cough, fatigue while taking Mirtazapine.",
+  "report": [
+    {
+      "title": "History",
+      "html": "<p><strong>PMH:</strong> carcinoma of the pancreatic body, s/p distal pancreatectomy and splenectomy (10/2024), relapse 01/2025; type 2 diabetes mellitus; arterial hypertension. Hospitalised at the internal medicine department 12–20 Feb 2025.</p><p><strong>Medication:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25,000 1-1-1, Mirtazapine 15 mg 0-0-1.</p><p><strong>Allergies:</strong> not stated.</p>"
+    },
+    {
+      "title": "Subj.",
+      "html": "<p>Back pain and a worsening cough. Since starting Mirtazapine she sleeps better but feels tired all the time.</p>"
+    },
+    {
+      "title": "Obj.",
+      "html": "<p>BP 110/60 mmHg.</p>"
+    },
+    {
+      "title": "Conclusion",
+      "html": "<p>Carcinoma of the pancreatic body, relapse 01/2025. S/p distal pancreatectomy and splenectomy. Type 2 diabetes mellitus. Arterial hypertension.</p>"
+    },
+    {
+      "title": "Th. + Rec.",
+      "html": "<p>Worsening cough: investigate, consider a chest X-ray. Back pain: assess and adjust analgesia. Fatigue: consider a link to Mirtazapine, adjust the dose if needed. Lower BP on antihypertensive treatment: monitor.</p><p>Follow-up with the GP within 2 weeks as per the discharge report, sooner if the cough or pain gets worse.</p><p>Medication: Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25,000 1-1-1, Mirtazapine 15 mg 0-0-1.</p>"
+    }
+  ],
+  "doc": {
+    "hospital": "University Hospital · Department of Internal Medicine",
+    "title": "DISCHARGE REPORT",
+    "rows": [
+      ["Patient", "NOVOTNÁ Marie"],
+      ["Date of birth", "4 Feb 1947"],
+      ["Admitted", "12 Feb 2025"],
+      ["Discharged", "20 Feb 2025"]
+    ],
+    "sections": [
+      ["Diagnoses", "Carcinoma of the pancreatic body, relapse 01/2025. S/p distal pancreatectomy and splenectomy (10/2024). Type 2 diabetes mellitus. Arterial hypertension."],
+      ["Course of hospitalisation", "Admitted for loss of appetite and weight loss. Nutritional support started. Mirtazapine introduced at night for loss of appetite and insomnia. Discharged in a stable condition."],
+      ["Medication on discharge", "Siofor 500 mg 1-0-1 · Prestarium 5 mg 1-0-0 · Controloc 40 mg 1-0-0 · Kreon 25,000 1-1-1 · Mirtazapine 15 mg 0-0-1"],
+      ["Recommendation", "Follow-up with the general practitioner within 2 weeks."]
+    ],
+    "signature": "MUDr. Jan Šafanda, attending physician"
+  }
+}

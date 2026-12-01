@@ -1,0 +1,104 @@
+{
+  "uiLang": "sk",
+  "htmlLang": "sk",
+  "ui": {},
+  "visitName": "Návšteva 1",
+  "template": {
+    "name": "Ambulantná správa",
+    "desc": "Štruktúrovaný záznam z ambulantnej návštevy pacienta vo formáte: Anamnéza | Subj. | Obj. | Záver | Th.+Odp."
+  },
+  "conversation": {
+    "doctor": "Lekár",
+    "patient": "Pacientka",
+    "lines": [
+      [
+        "doctor",
+        "Ako sa dnes cítite, pani Novotná?"
+      ],
+      [
+        "patient",
+        "Bolí ma chrbát a ten kašeľ sa zhoršil…"
+      ],
+      [
+        "doctor",
+        "Pomáha vám ten Mirtazapín?"
+      ],
+      [
+        "patient",
+        "Spím lepšie, ale som stále unavená :/"
+      ]
+    ]
+  },
+  "camera": "Fotoaparát",
+  "keyboard": {
+    "layout": "qwertz",
+    "space": "medzera",
+    "return": "zadať"
+  },
+  "note": "TK 110/60",
+  "photoTitle": "Prepúšťacia správa – interné oddelenie",
+  "recordingSummary": "Pani Novotná: bolesť chrbta, zhoršujúci sa kašeľ, únava pri užívaní Mirtazapínu.",
+  "report": [
+    {
+      "title": "Anamnéza",
+      "html": "<p><strong>OA:</strong> karcinóm tela pankreasu, st. p. distálnej pankreatektómii a splenektómii (10/2024), relaps 01/2025; DM 2. typu; artériová hypertenzia. Hospitalizácia na internom oddelení 12.–20. 2. 2025.</p><p><strong>FA:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapín 15 mg 0-0-1.</p><p><strong>AA:</strong> neuvedené.</p>"
+    },
+    {
+      "title": "Subj.",
+      "html": "<p>Bolesť chrbta, zhoršujúci sa kašeľ. Od nasadenia Mirtazapínu lepšie spí, ale je stále unavená.</p>"
+    },
+    {
+      "title": "Obj.",
+      "html": "<p>TK 110/60 mmHg.</p>"
+    },
+    {
+      "title": "Záver",
+      "html": "<p>Karcinóm tela pankreasu, relaps 01/2025. St. p. distálnej pankreatektómii a splenektómii. DM 2. typu. Artériová hypertenzia.</p>"
+    },
+    {
+      "title": "Th. + Odp.",
+      "html": "<p>Zhoršenie kašľa: doriešiť, zvážiť RTG hrudníka. Bolesť chrbta: zhodnotiť a upraviť analgéziu. Únava: zvážiť súvislosť s Mirtazapínom, prípadne upraviť dávku. Nižší TK pri antihypertenznej liečbe: sledovať.</p><p>Kontrola u všeobecného lekára do 2 týždňov podľa prepúšťacej správy, pri zhoršení kašľa alebo bolesti skôr.</p><p>Medikácia: Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapín 15 mg 0-0-1.</p>"
+    }
+  ],
+  "doc": {
+    "hospital": "Fakultná nemocnica · Interná klinika",
+    "title": "PREPÚŠŤACIA SPRÁVA",
+    "rows": [
+      [
+        "Pacientka",
+        "NOVOTNÁ Marie"
+      ],
+      [
+        "Dátum narodenia",
+        "4. 2. 1947"
+      ],
+      [
+        "Prijatie",
+        "12. 2. 2025"
+      ],
+      [
+        "Prepustenie",
+        "20. 2. 2025"
+      ]
+    ],
+    "sections": [
+      [
+        "Diagnózy",
+        "Karcinóm tela pankreasu, relaps 01/2025. St. p. distálnej pankreatektómii a splenektómii (10/2024). Diabetes mellitus 2. typu. Artériová hypertenzia."
+      ],
+      [
+        "Priebeh hospitalizácie",
+        "Prijatá pre nechutenstvo a chudnutie. Začatá nutričná podpora. Na noc nasadený Mirtazapín pre nechutenstvo a nespavosť. Prepustená v stabilizovanom stave."
+      ],
+      [
+        "Medikácia pri prepustení",
+        "Siofor 500 mg 1-0-1 · Prestarium 5 mg 1-0-0 · Controloc 40 mg 1-0-0 · Kreon 25 000 1-1-1 · Mirtazapín 15 mg 0-0-1"
+      ],
+      [
+        "Odporúčanie",
+        "Kontrola u všeobecného lekára do 2 týždňov."
+      ]
+    ],
+    "signature": "MUDr. Ján Šafanda, ošetrujúci lekár"
+  }
+}

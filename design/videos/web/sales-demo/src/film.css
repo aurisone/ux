@@ -1,0 +1,49 @@
+@font-face { font-family: Bagoss; font-weight: 300; src: url(../.cache/ui/fonts/BagossStandard-Light.ttf); }
+@font-face { font-family: Bagoss; font-weight: 500; src: url(../.cache/ui/fonts/BagossStandard-Medium.ttf); }
+html, body { margin: 0; background: #b3c3f2; overflow: hidden; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #b3c3f2; font-family: Bagoss, sans-serif; }
+
+/* Phone: 390x844 screen, navy bezel, thin white outline, side buttons. Transformed as a whole by the camera. */
+#phone { position: absolute; left: 0; top: 0; width: 426px; height: 880px; transform-origin: 0 0; }
+#bezel { position: absolute; inset: 0; border-radius: 60px; border: 14px solid #45587a; box-shadow: 0 0 0 4px #fff; pointer-events: none; }
+#bezel::before, #bezel::after { content: ""; position: absolute; width: 6px; background: #fff; border-radius: 3px; }
+#bezel::before { left: -24px; top: 170px; height: 64px; box-shadow: 0 84px 0 #fff; }
+#bezel::after { right: -24px; top: 190px; height: 100px; }
+#screen { position: absolute; left: 18px; top: 18px; width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: #fff; }
+#screens, .overlay { position: absolute; inset: 0; }
+.overlay { z-index: 5; }
+#screens iframe { position: absolute; inset: 0; width: 390px; height: 844px; border: 0; background: #fff; visibility: hidden; }
+#flash { background: #fff; opacity: 0; }
+
+/* iOS camera */
+#cam { background: #000; color: #fff; font-family: -apple-system, "Geist", sans-serif; display: none; }
+#cam .status { position: absolute; top: 14px; left: 28px; right: 24px; display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; }
+#cam .title { position: absolute; top: 54px; width: 100%; text-align: center; font-size: 16px; font-weight: 600; }
+#cam .close { position: absolute; top: 50px; right: 20px; font-size: 20px; }
+#cam .view { position: absolute; top: 92px; left: 0; right: 0; height: 600px; overflow: hidden; background: #2b2620; }
+#cam .view img { position: absolute; left: 30px; top: 18px; width: 330px; transform: rotate(-1.2deg); box-shadow: 0 10px 30px rgba(0,0,0,.6); filter: contrast(.92) brightness(.97) sepia(.08); }
+#cam .bar { position: absolute; bottom: 0; left: 0; right: 0; height: 152px; display: flex; align-items: center; justify-content: center; }
+#cam .shutter { width: 68px; height: 68px; border-radius: 50%; border: 4px solid #fff; box-sizing: border-box; display: grid; place-items: center; }
+#cam .shutter i { width: 54px; height: 54px; border-radius: 50%; background: #fff; display: block; }
+#cam .side { position: absolute; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.15); font-size: 13px; display: grid; place-items: center; }
+
+/* iOS keyboard */
+#kbd { top: auto; height: 300px; background: #d2d5db; transform: translateY(100%); font-family: -apple-system, "Geist", sans-serif; padding: 8px 3px 0; box-sizing: border-box; }
+#kbd .row { display: flex; justify-content: center; gap: 6px; margin-bottom: 11px; }
+#kbd .k { height: 44px; min-width: 32px; flex: 0 0 32px; border-radius: 5px; background: #fff; box-shadow: 0 1px 0 #898a8d; display: grid; place-items: center; font-size: 22px; color: #000; }
+#kbd .k.wide { flex: 0 0 44px; background: #abb0ba; font-size: 16px; }
+#kbd .k.space { flex: 1 1 auto; font-size: 16px; }
+#kbd .k.ret { flex: 0 0 92px; background: #abb0ba; font-size: 16px; }
+#kbd .k.on { background: #abb0ba; }
+
+/* Conversation beside the phone */
+#conv { position: absolute; left: 393px; top: 0; width: 567px; height: 1080px; }
+#conv .line { position: absolute; left: 0; width: 567px; }
+#conv .who { font-weight: 300; font-size: 31px; line-height: 1.2; }
+#conv .say { font-weight: 500; font-size: 43px; line-height: 1.17; letter-spacing: -.01em; margin-top: 4px; }
+#conv .doctor { color: #394e71; text-align: left; }
+#conv .patient { color: #fff; text-align: right; }
+
+#hand { position: absolute; left: 0; top: 0; width: 132px; transform-origin: 30% 10%; }
+#logo { position: absolute; inset: 0; }
+#logo svg { position: absolute; overflow: visible; }

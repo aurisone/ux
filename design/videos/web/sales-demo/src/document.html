@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  /* A printed hospital discharge report (A4 at 1240 px), photographed later in the film. Texts from texts/<lang>.json. */
+  html, body { margin: 0; background: #fff; }
+  /* The paper lying on a desk, shot with a phone: dark surface, slight tilt, uneven light. */
+  #photo { position: relative; width: 1240px; height: 1754px; overflow: hidden; background: radial-gradient(circle at 30% 20%, #6b5a48, #2e261f 75%); }
+  #photo #paper { position: absolute; left: 60px; top: 50px; transform: perspective(2600px) rotateX(4deg) rotate(-1.3deg) scale(.93); transform-origin: 50% 0; box-shadow: 0 30px 60px rgba(0,0,0,.55); }
+  #photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,250,235,.18), rgba(0,0,0,0) 40%, rgba(0,0,0,.22)); pointer-events: none; }
+  #paper { width: 1240px; height: 1754px; box-sizing: border-box; padding: 90px 110px; font-family: "Times New Roman", "Liberation Serif", serif; color: #1d1d1d; font-size: 30px; line-height: 1.32; background: #fbfaf6; }
+  .head { display: flex; justify-content: space-between; border-bottom: 3px solid #333; padding-bottom: 18px; font-size: 26px; }
+  h1 { font-size: 46px; text-align: center; margin: 48px 0 36px; letter-spacing: .06em; }
+  table { border-collapse: collapse; margin-bottom: 34px; font-size: 30px; }
+  td { padding: 4px 30px 4px 0; vertical-align: top; }
+  td:first-child { font-weight: bold; }
+  h2 { font-size: 32px; margin: 30px 0 8px; text-decoration: underline; }
+  p { margin: 0; text-align: justify; }
+  .sig { margin-top: 70px; text-align: right; font-style: italic; }
+</style>
+</head>
+<body>
+<div id="photo"><div id="paper"></div></div>
+<script type="module">
+  const lang = new URLSearchParams(location.search).get("lang") || "en";
+  const d = (await (await fetch(`../texts/${lang}.json`)).json()).doc;
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  document.getElementById("paper").innerHTML =
+    `<div class="head"><span>${esc(d.hospital)}</span><span>${esc(d.rows[3][1])}</span></div>` +
+    `<h1>${esc(d.title)}</h1>` +
+    `<table>${d.rows.map(([k, v]) => `<tr><td>${esc(k)}:</td><td>${esc(v)}</td></tr>`).join("")}</table>` +
+    d.sections.map(([h, t]) => `<h2>${esc(h)}</h2><p>${esc(t)}</p>`).join("") +
+    `<div class="sig">${esc(d.signature)}</div>`;
+  window.ready = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+{
+  "uiLang": "cs",
+  "htmlLang": "cs",
+  "ui": {},
+  "visitName": "Návštěva 1",
+  "template": {
+    "name": "Ambulantní zpráva",
+    "desc": "Strukturovaný záznam z ambulantní návštěvy pacienta ve formátu: Anamnéza | Subj. | Obj. | Závěr | Th.+Dop."
+  },
+  "conversation": {
+    "doctor": "Lékař",
+    "patient": "Pacientka",
+    "lines": [
+      [
+        "doctor",
+        "Jak se dnes cítíte, paní Novotná?"
+      ],
+      [
+        "patient",
+        "Bolí mě záda a ten kašel se zhoršil…"
+      ],
+      [
+        "doctor",
+        "Pomáhá vám ten Mirtazapin?"
+      ],
+      [
+        "patient",
+        "Spím líp, ale jsem pořád unavená :/"
+      ]
+    ]
+  },
+  "camera": "Fotoaparát",
+  "keyboard": {
+    "layout": "qwertz",
+    "space": "mezera",
+    "return": "zadat"
+  },
+  "note": "TK 110/60",
+  "photoTitle": "Propouštěcí zpráva – interní oddělení",
+  "recordingSummary": "Paní Novotná: bolest zad, zhoršující se kašel, únava při užívání Mirtazapinu.",
+  "report": [
+    {
+      "title": "Anamnéza",
+      "html": "<p><strong>OA:</strong> karcinom těla pankreatu, st. p. distální pankreatektomii a splenektomii (10/2024), relaps 01/2025; DM 2. typu; arteriální hypertenze. Hospitalizace na interním oddělení 12.–20. 2. 2025.</p><p><strong>FA:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapin 15 mg 0-0-1.</p><p><strong>AA:</strong> neuvedeno.</p>"
+    },
+    {
+      "title": "Subj.",
+      "html": "<p>Bolest zad, zhoršující se kašel. Od nasazení Mirtazapinu lépe spí, ale je stále unavená.</p>"
+    },
+    {
+      "title": "Obj.",
+      "html": "<p>TK 110/60 mmHg.</p>"
+    },
+    {
+      "title": "Závěr",
+      "html": "<p>Karcinom těla pankreatu, relaps 01/2025. St. p. distální pankreatektomii a splenektomii. DM 2. typu. Arteriální hypertenze.</p>"
+    },
+    {
+      "title": "Th. + Dop.",
+      "html": "<p>Zhoršení kašle: došetřit, zvážit RTG hrudníku. Bolest zad: zhodnotit a upravit analgezii. Únava: zvážit souvislost s Mirtazapinem, případně upravit dávku. Nižší TK při antihypertenzní léčbě: sledovat.</p><p>Kontrola u praktického lékaře do 2 týdnů dle propouštěcí zprávy, při zhoršení kašle nebo bolesti dříve.</p><p>Medikace: Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapin 15 mg 0-0-1.</p>"
+    }
+  ],
+  "doc": {
+    "hospital": "Fakultní nemocnice · Interní klinika",
+    "title": "PROPOUŠTĚCÍ ZPRÁVA",
+    "rows": [
+      [
+        "Pacientka",
+        "NOVOTNÁ Marie"
+      ],
+      [
+        "Datum narození",
+        "4. 2. 1947"
+      ],
+      [
+        "Přijetí",
+        "12. 2. 2025"
+      ],
+      [
+        "Propuštění",
+        "20. 2. 2025"
+      ]
+    ],
+    "sections": [
+      [
+        "Diagnózy",
+        "Karcinom těla pankreatu, relaps 01/2025. St. p. distální pankreatektomii a splenektomii (10/2024). Diabetes mellitus 2. typu. Arteriální hypertenze."
+      ],
+      [
+        "Průběh hospitalizace",
+        "Přijata pro nechutenství a hubnutí. Zahájena nutriční podpora. Na noc nasazen Mirtazapin pro nechutenství a nespavost. Propuštěna ve stabilizovaném stavu."
+      ],
+      [
+        "Medikace při propuštění",
+        "Siofor 500 mg 1-0-1 · Prestarium 5 mg 1-0-0 · Controloc 40 mg 1-0-0 · Kreon 25 000 1-1-1 · Mirtazapin 15 mg 0-0-1"
+      ],
+      [
+        "Doporučení",
+        "Kontrola u praktického lékaře do 2 týdnů."
+      ]
+    ],
+    "signature": "MUDr. Jan Šafanda, ošetřující lékař"
+  }
+}
