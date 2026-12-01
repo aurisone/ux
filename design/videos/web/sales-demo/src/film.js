@@ -26,7 +26,7 @@ function track(keys, t) {
 }
 
 /* ---------- Screens: snapshots of the real app UI, texts swapped for this language ---------- */
-const SNAP = ["home-empty", "visit-empty", "rec", "rec-photo", "rec-photo-noteform", "rec-photo-note", "stopped", "report"];
+const SNAP = ["home-empty", "visit-empty", "rec", "rec-photo", "rec-photo-noteform", "rec-photo-note", "report-preparing", "report"];
 const frames = {};
 const REPLACE = new Map(Object.entries(tx.ui));
 
@@ -43,6 +43,17 @@ function swapTexts(doc) {
   doc.documentElement.lang = tx.htmlLang;
 }
 
+/** The UI pared down for the film (agreed with the product owner): no template description, no "audio is deleted"
+ * line, no Draft badge, only "Stop and generate" while recording. */
+const AUDIO_INFO = /deleted right after transcription|mažou hned po přepisu|odstraňujú hneď po prepise|vymazávajú hneď/i;
+function simplify(doc) {
+  doc.querySelectorAll('[data-testid="visit-type-panel"] .text-muted-foreground').forEach((e) => (e.style.display = "none"));
+  doc.querySelectorAll('[data-testid="page-header-title"] [data-slot="badge"]').forEach((e) => (e.style.display = "none"));
+  doc.querySelectorAll('[data-testid="stop-recording-top"]').forEach((e) => (e.style.display = "none"));
+  const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (AUDIO_INFO.test(n.textContent)) (n.parentElement.closest("p, div") ?? n.parentElement).style.display = "none";
+}
+
 async function loadScreen(name) {
   const s = await (await fetch(`../.cache/ui/${tx.uiLang}/${name}.json`)).json();
   const f = document.createElement("iframe");
@@ -51,6 +62,7 @@ async function loadScreen(name) {
   await new Promise((r) => (f.onload = r));
   const doc = f.contentDocument;
   await doc.fonts.ready;
+  simplify(doc);
   swapTexts(doc);
   frames[name] = { f, doc, win: f.contentWindow };
 }
@@ -78,22 +90,13 @@ function dress() {
     doc.querySelectorAll('[data-testid="recording-visualizer"]').forEach((c) => (c.width = c.clientWidth * 2, c.height = c.clientHeight * 2));
   }
   // Photo card caption: the app first writes "Photo", then the document's title once it has read it.
-  for (const name of ["rec-photo", "rec-photo-noteform", "rec-photo-note", "stopped"]) {
+  for (const name of ["rec-photo", "rec-photo-noteform", "rec-photo-note"]) {
     const card = frames[name].doc.querySelector('[data-testid="attachment-gallery-kebab-menu"]')?.closest('[data-slot="card"]');
     const cap = card && [...card.querySelectorAll("i, div")].reverse().find((e) => !e.children.length && e.textContent.trim());
     if (cap) {
       cap.dataset.caption = "1";
       if (name !== "rec-photo") { const div = document.createElement("div"); div.textContent = tx.photoTitle; cap.replaceWith(div); div.dataset.caption = "1"; }
     }
-  }
-  // Recording card after stop: final length and our summary.
-  const st = frames.stopped.doc;
-  const recCard = st.querySelector('[data-testid="recording-kebab-menu"]')?.closest('[data-slot="card"]');
-  if (recCard) {
-    const leaves = [...recCard.querySelectorAll("*")].filter((e) => !e.children.length && e.textContent.trim());
-    leaves.find((e) => /^\d\d:\d\d:\d\d$/.test(e.textContent.trim())).textContent = fmt(STOP - REC_START);
-    const summary = leaves.find((e) => e.textContent.trim().length > 40 && !/deleted|smaz|vymaz|odstra/i.test(e.textContent));
-    if (summary) { summary.dataset.summary = "1"; summary.textContent = tx.recordingSummary; }
   }
   // Report: our sections in place of the captured ones.
   const rd = frames.report.doc;
@@ -106,89 +109,90 @@ function dress() {
   const run = kids.slice(kids.indexOf(top(cards[0])), kids.indexOf(top(cards[1])));
   const firstTitle = cards[0].textContent.replace(/AI\s*$/, "").trim().split(/\s{2,}/)[0].replace(/\s*AI.*$/, "").trim();
   kids.forEach((c) => c.remove());
+  // "Edit by voice" becomes a small microphone icon next to the copy icon in each section's title.
+  const isVoice = (b) => !!b.querySelector?.("svg.lucide-mic") && !b.querySelector('[data-slot="card-title"]') && !b.matches('[data-slot="card-title"]');
+  const micSvg = run.find(isVoice)?.querySelector("svg.lucide-mic");
+  const sectionRun = run.filter((b) => !isVoice(b));
   tx.report.forEach((sec, i) => {
-    for (const block of run) {
+    for (const block of sectionRun) {
       const el = block.cloneNode(true);
       el.querySelectorAll('[data-slot="button-group"]').forEach((g) => g.remove()); // the demo account's saved preset
       const w = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.trim() === firstTitle) n.textContent = sec.title;
       const editor = el.matches('[data-testid^="markdown-editor-"]') ? el : el.querySelector('[data-testid^="markdown-editor-"]');
       if (editor) { editor.innerHTML = sec.html; editor.querySelectorAll("p").forEach((p) => (p.style.margin = "0 0 6px")); }
+      const title = el.matches('[data-slot="card-title"]') ? el : el.querySelector('[data-slot="card-title"]');
+      const copy = title && [...title.querySelectorAll("button")].find((b) => b.querySelector("svg"));
+      if (copy && micSvg) {
+        const mic = copy.cloneNode(true);
+        mic.querySelector("svg").replaceWith(micSvg.cloneNode(true));
+        mic.querySelector("svg").setAttribute("class", copy.querySelector("svg").getAttribute("class").replace(/lucide-[\w-]+/g, "") + " lucide-mic");
+        copy.parentElement.style.display = "flex";
+        copy.before(mic);
+      }
       el.dataset.section = String(i);
       holder.append(el);
     }
   });
   swapTexts(rd);
+  // The skeleton while the report is prepared names the same sections.
+  const CAPTURED = ["Anamnéza", "Subj.", "Obj.", "Závěr", "Th. + Dop."];
+  const pw = frames["report-preparing"].doc.createTreeWalker(frames["report-preparing"].doc.body, NodeFilter.SHOW_TEXT);
+  for (let n = pw.nextNode(); n; n = pw.nextNode()) {
+    const k = CAPTURED.indexOf(n.textContent.trim());
+    if (k >= 0 && tx.report[k]) n.textContent = tx.report[k].title;
+  }
 }
 
-/* ---------- Timeline (seconds) ---------- */
-const REC_START = 6.3;
-const STOP = 32.45;
+/* ---------- Timeline (seconds), after the Czech master "Sales demo HD" (53.9 s, with voice-over) ---------- */
+const REC_START = 6.95;
 const fmt = (s) => `00:00:${String(Math.max(0, Math.floor(s))).padStart(2, "0")}`;
+const DURATION = 53.9;
 
 const SCREENS = [
   [0, "home-empty"],
   [3.0, "visit-empty"],
-  [6.3, "rec"],
-  [22.4, "rec-photo"],
-  [26.9, "rec-photo-noteform"],
-  [29.75, "rec-photo-note"],
-  [32.6, "stopped"],
-  [36.45, "report"],
+  [6.35, "rec"],
+  [22.55, "rec-photo"],
+  [27.2, "rec-photo-noteform"],
+  [29.6, "rec-photo-note"],
+  [32.65, "report-preparing"],
+  [37.0, "report"],
 ];
-const PUSH = [[3.0, 0.32], [36.45, 0.32]]; // screens that slide in from the right
+const PUSH = [[3.0, 0.32], [6.35, 0.32], [32.65, 0.32]]; // screens that slide in from the right
+const PHONE_FADE = [48.65, 49.35];
 
-// Camera: [t, [zoom, centre x, centre y]] of the phone on the 1920x1080 stage.
-const CAMERA = [
-  [0.0, [1.9, 960, 1500]], [0.75, [1.9, 960, 120]],
-  [6.2, [1.9, 960, 120]], [6.8, [1, 960, 540]],
-  [8.6, [1, 960, 540]], [9.3, [1, 1286, 540]],
-  [15.8, [1, 1286, 540]], [16.7, [1.9, 960, 120]],
-  [17.6, [1.9, 960, 120]], [18.3, [1, 960, 540]],
-  [23.5, [1, 960, 540]], [24.3, [2, 960, 274]],
-  [25.2, [2, 960, 274]], [26.0, [2, 960, -230]],
-  [26.2, [2, 960, -230]], [26.8, [1, 960, 540]],
-  [38.6, [1, 960, 540]], [39.4, [2.2, 960, 760]],
-  [42.9, [2.2, 960, 760]], [43.7, [1, 960, 540]],
-];
-const BASE = 990 / 880; // phone height on stage at zoom 1
+// Camera and hand: measured frame by frame in the reference (tools/track-*.py), replayed 1:1 at 60 fps.
+const CAM = (await (await fetch("../tracks/camera.json")).json()).camera;
+const HAND = (await (await fetch("../tracks/hand.json")).json());
+const BASE = 472 / 426; // reference bezel width at rest / ours
 
-// Hand: [t, target] where target is a [stage x, y] point or { screen, sel } (an element in a snapshot).
-const HAND = [
-  [0.0, [1180, 1250]], [0.9, [1180, 1250]],
-  [1.6, { screen: "home-empty", sel: '[data-testid="new-visit-mobile-button"], [data-testid="new-visit"]' }],
-  [3.3, { screen: "visit-empty", sel: '[data-testid="start-recording"]' }],
-  [6.0, { screen: "visit-empty", sel: '[data-testid="start-recording"]' }],
-  [7.0, [1430, 900]], [15.6, [1690, 900]],
-  [16.8, { screen: "rec", sel: '[data-testid="add-attachment"]' }],
-  [18.2, [1230, 1180]], [20.8, [1230, 1180]],
-  [21.5, { cam: "shutter" }], [22.6, { cam: "shutter" }],
-  [23.4, [1300, 820]], [25.6, [1300, 820]],
-  [26.0, { screen: "rec-photo", sel: '[data-testid="add-note-button"]' }],
-  [26.7, [1300, 470]], [29.2, [1300, 470]],
-  [29.55, { screen: "rec-photo-noteform", sel: '[data-testid="inline-textarea-submit"]' }],
-  [30.4, [1300, 300]], [31.4, [1300, 300]],
-  [32.2, { screen: "rec-photo-note", sel: '[data-testid="stop-recording-top"]' }],
-  [33.4, [1260, 560]], [35.4, [1260, 560]],
-  [36.1, { screen: "stopped", sel: '[data-testid="report-tab"]' }],
-  [37.2, [1250, 960]], [39.0, [1250, 960]],
-  [40.0, [1080, 700]], [42.8, [1100, 640]],
-  [43.8, [1300, 600]], [44.4, [1300, 600]],
-  [45.0, { screen: "report", sel: '[data-testid="report-export-primary"]' }],
+// Taps of the reference, each on the element of today's UI that plays the same role. The measured path is
+// shifted smoothly around a tap by the difference between where the reference tapped and where our element is.
+const TAPS = [
+  { t: HAND.taps[0], screen: "home-empty", sel: '[data-testid="new-visit-mobile-button"], [data-testid="new-visit"]' },
+  { t: HAND.taps[1], screen: "visit-empty", sel: '[data-testid="start-recording"]' },
+  { t: HAND.taps[2], screen: "rec", sel: '[data-testid="add-attachment"]' },
+  { t: HAND.taps[3], cam: "shutter" },
+  { t: HAND.taps[4], screen: "rec-photo", sel: '[data-testid="add-note-button"]' },
+  { t: HAND.taps[5], screen: "rec-photo-noteform", sel: '[data-testid="inline-textarea-submit"]' },
+  { t: HAND.taps[6], screen: "rec-photo-note", sel: '[data-testid="stop-and-generate"]' },
+  ...HAND.taps.slice(7, -1).map((t) => ({ t, silent: true })), // the reference's "Create and view" tap: one button less today
+  { t: HAND.taps[HAND.taps.length - 1], screen: "report", sel: '[data-testid="report-export-primary"]' },
 ];
-const TAPS = [2.25, 5.85, 17.3, 21.7, 26.05, 29.6, 32.3, 36.25, 45.05];
 
 /* ---------- Pieces ---------- */
 const phone = $("#phone");
 const hand = $("#hand");
 let cameraNow = [1, 960, 540];
 
+const at60 = (arr, t) => arr[Math.min(arr.length - 1, Math.max(0, Math.round(t * 60)))];
 function phoneTransform(t) {
-  const [z, cx, cy] = track(CAMERA, t);
+  const [z, cx, cy] = at60(CAM, t);
   cameraNow = [z, cx, cy];
   const s = BASE * z;
   phone.style.transform = `translate(${cx - 213 * s}px, ${cy - 440 * s}px) scale(${s})`;
-  phone.style.opacity = String(1 - phase(t, 45.6, 46.1));
+  phone.style.opacity = String(1 - phase(t, ...PHONE_FADE));
 }
 
 /** Stage point of a screen-space point (390x844 CSS px). */
@@ -197,6 +201,8 @@ function toStage(x, y) {
   const s = BASE * z;
   return [cx + (18 + x - 213) * s, cy + (18 + y - 440) * s];
 }
+const cameraAt = (t) => at60(CAM, t);
+function toStageAt(t, x, y) { const keep = cameraNow; cameraNow = cameraAt(t); const p = toStage(x, y); cameraNow = keep; return p; }
 
 function targetPoint(target) {
   if (Array.isArray(target)) return target;
@@ -208,17 +214,49 @@ function targetPoint(target) {
   return toStage(r.x + r.width / 2, r.y + r.height / 2);
 }
 
+/** Fingertip of the hand image relative to its centre, in box units (the SVG's 32-unit box), before rotation. */
+const TIP = [14.4 - 16, 3.2 - 16];
+const tipOf = (f) => {
+  const [cx, cy, box, rot] = f, a = (rot * Math.PI) / 180, k = box / 32;
+  return [cx + k * (TIP[0] * Math.cos(a) + TIP[1] * Math.sin(a)), cy + k * (-TIP[0] * Math.sin(a) + TIP[1] * Math.cos(a))];
+};
+let tapShift = null;
+function tapOffsets() {
+  // Where today's element is at the moment of each tap vs where the reference's fingertip was.
+  tapShift = TAPS.map((tap) => {
+    if (tap.silent) return { t: tap.t, dx: 0, dy: 0, silent: true };
+    const ref = tipOf(at60(HAND.frames, tap.t));
+    let p;
+    if (tap.cam) p = toStageAt(tap.t, 195, 844 - 76); // the shutter, centred in the camera bar
+    else {
+      const el = [...frames[tap.screen].doc.querySelectorAll(tap.sel)].find((e) => e.getBoundingClientRect().width > 0);
+      if (!el) throw new Error(`hand target not found: ${tap.screen} ${tap.sel}`);
+      const r = el.getBoundingClientRect();
+      p = toStageAt(tap.t, r.x + r.width / 2, r.y + r.height / 2);
+    }
+    return { t: tap.t, dx: p[0] - ref[0], dy: p[1] - ref[1] };
+  });
+}
+/** Smooth weight of tap k's correction at time t: full from the approach until the hand leaves. */
+const weight = (t, k) => {
+  const a = tapShift[k].t, prev = k ? tapShift[k - 1].t : -1e9, next = k + 1 < tapShift.length ? tapShift[k + 1].t : 1e9;
+  const inn = ease(phase(t, Math.max(prev + 0.2, a - 0.9), a - 0.15));
+  const out = 1 - ease(phase(t, a + 0.25, Math.min(next - 0.2, a + 1.0)));
+  return Math.min(inn, out);
+};
 function handAt(t) {
-  let i = HAND.findIndex(([k]) => k > t);
-  if (i === -1) i = HAND.length;
-  const a = HAND[Math.max(0, i - 1)], b = HAND[Math.min(HAND.length - 1, i)];
-  const pa = targetPoint(a[1]), pb = targetPoint(b[1]);
-  const p = a === b ? 1 : ease(phase(t, a[0], b[0]));
-  const [x, y] = [lerp(pa[0], pb[0], p), lerp(pa[1], pb[1], p)];
-  const tap = TAPS.reduce((m, k) => Math.max(m, 1 - Math.abs(t - k) / 0.14), 0);
-  // The fingertip (30 % / 10 % of the image) is the hot spot.
-  hand.style.transform = `translate(${x - 132 * 0.3}px, ${y - 132 * 0.1}px) scale(${1 - 0.12 * clamp(tap)})`;
-  hand.style.opacity = String(phase(t, 0.6, 1.0) * (1 - phase(t, 45.6, 46.0)));
+  if (!tapShift) tapOffsets();
+  const f = at60(HAND.frames, t);
+  if (!f) { hand.style.opacity = "0"; return; }
+  let [cx, cy, box, rot, vis] = f;
+  let dx = 0, dy = 0;
+  tapShift.forEach((s, k) => { const w = weight(t, k); dx += s.dx * w; dy += s.dy * w; });
+  // A tap of the reference that has no counterpart today keeps the hand at full size.
+  const silent = tapShift.find((s) => s.silent && Math.abs(t - s.t) < 0.25);
+  if (silent) box = HAND.rest;
+  hand.style.width = `${box}px`;
+  hand.style.transform = `translate(${cx + dx - box / 2}px, ${cy + dy - box / 2}px) rotate(${-rot}deg)`;
+  hand.style.opacity = String(vis);
 }
 
 function showScreen(t) {
@@ -265,7 +303,7 @@ function typed(text, t, a, cps = 26) {
 }
 
 /* Conversation beside the phone. */
-const CONV_START = [9.4, 10.9, 12.6, 14.0];
+const CONV_START = [9.25, 11.25, 12.75, 14.25]; // typing starts; the speaker label shows faintly 0.5 s before
 function conversation(t) {
   const box = $("#conv");
   if (!box.children.length) {
@@ -277,24 +315,27 @@ function conversation(t) {
     });
   }
   const lines = [...box.children];
-  const gap = 56;
   if (!box.dataset.measured) {
     lines.forEach((l, i) => { const say = l.querySelector(".say"); say.textContent = tx.conversation.lines[i][1]; say.style.minHeight = `${say.offsetHeight}px`; });
     box.dataset.measured = "1";
   }
   const heights = lines.map((l) => l.offsetHeight);
-  const shift = phase(t, 13.9, 14.4); // the first line leaves when the fourth arrives
-  let y = 120 - outEase(shift) * (heights[0] + gap);
+  // The block stays centred on the stage; each new speaker label (faint first) grows it and it eases up.
+  const gap = 56;
+  const center = (k) => 540 - (heights.slice(0, k).reduce((x, h) => x + h, 0) + gap * Math.max(0, k - 1)) / 2;
+  let top = center(1);
+  CONV_START.forEach((a, k) => { if (k) top = lerp(top, center(k + 1), ease(phase(t, a - 0.5, a - 0.05))); });
+  const out = phase(t, 15.9, 16.35);
+  let y = top;
   lines.forEach((l, i) => {
     const a = CONV_START[i];
-    l.querySelector(".say").textContent = typed(tx.conversation.lines[i][1], t, a + 0.25);
-    const appear = phase(t, a - 0.35, a);
-    const leave = i === 0 ? outEase(shift) : 0;
-    l.style.opacity = String((appear < 1 ? 0.3 * appear : 1) * (1 - leave) * (1 - phase(t, 15.4, 15.9)));
-    l.style.transform = `translateY(${y + 18 * (1 - outEase(appear)) - 30 * outEase(phase(t, 15.4, 15.9))}px)`;
+    l.querySelector(".say").textContent = typed(tx.conversation.lines[i][1], t, a);
+    const label = phase(t, a - 0.5, a - 0.3), full = phase(t, a - 0.05, a + 0.1);
+    l.style.opacity = String((0.3 * label + 0.7 * full) * (1 - out));
+    l.style.transform = `translateY(${y}px)`;
     y += heights[i] + gap;
   });
-  box.style.visibility = t > 8.8 && t < 16 ? "visible" : "hidden";
+  box.style.visibility = t > 8.6 && t < 16.4 ? "visible" : "hidden";
 }
 
 /* iOS camera with the document in front of it. */
@@ -305,11 +346,11 @@ function cameraApp(t) {
       <div class="view"><img src="${DOC_IMG}"></div>
       <div class="bar"><div class="side" style="left:40px">1×</div><div class="shutter"><i></i></div><div class="side" style="right:40px">ϟ</div></div>`;
   }
-  const on = t >= 18.6 && t < 22.4;
+  const on = t >= 19.5 && t < 22.55;
   cam.style.display = on ? "block" : "none";
-  cam.style.opacity = String(phase(t, 18.6, 18.95));
+  cam.style.opacity = String(phase(t, 19.5, 19.85));
   $(".view img", cam).style.transform = `rotate(${-1.2 + 0.4 * Math.sin(t * 1.3)}deg) translate(${2 * Math.sin(t * 0.9)}px, ${2 * Math.cos(t * 1.1)}px)`;
-  $("#flash").style.opacity = String(Math.max(phase(t, 18.4, 18.6) * (1 - phase(t, 18.6, 18.9)), t > 21.7 ? 1 - phase(t, 21.7, 22.2) : 0));
+  $("#flash").style.opacity = String(Math.max(phase(t, 18.7, 19.0) * (1 - phase(t, 19.5, 19.8)), t > TAPS[3].t ? 1 - phase(t, TAPS[3].t, TAPS[3].t + 0.5) : 0));
 }
 
 /* Keyboard while typing the note. */
@@ -322,15 +363,15 @@ function keyboard(t) {
       rows.map((r, i) => `<div class="row">${i === 2 ? '<div class="k wide">⇧</div>' : ""}${[...r].map((c) => `<div class="k" data-k="${c}">${c.toUpperCase()}</div>`).join("")}${i === 2 ? '<div class="k wide">⌫</div>' : ""}</div>`).join("") +
       `<div class="row"><div class="k wide">123</div><div class="k space" data-k=" ">${tx.keyboard.space}</div><div class="k ret">${tx.keyboard.return}</div></div>`;
   }
-  const up = phase(t, 27.0, 27.35) * (1 - phase(t, 29.7, 30.0));
+  const up = phase(t, 27.4, 27.75) * (1 - phase(t, 29.4, 29.7));
   kbd.style.transform = `translateY(${(1 - outEase(up)) * 100}%)`;
   // Typing the note; the key being pressed lights up.
   const ta = frames["rec-photo-noteform"].doc.querySelector("textarea");
-  const text = typed(tx.note, t, 27.8, 6);
+  const text = typed(tx.note, t, 27.9, 7);
   ta.value = text;
   ta.textContent = text;
   const last = text.slice(-1).toLowerCase();
-  const fresh = t > 27.8 && ((t - 27.8) * 6) % 1 < 0.45;
+  const fresh = t > 27.9 && ((t - 27.9) * 7) % 1 < 0.45;
   kbd.querySelectorAll(".k").forEach((k) => k.classList.toggle("on", fresh && k.dataset.k === last));
 }
 
@@ -340,8 +381,8 @@ function screenDetails(name, t) {
     const cap = frames["rec-photo"].doc.querySelector("[data-caption]");
     // "Photo" until Auris has read the document, then its title types in.
     if (cap) {
-      if (t < 23.9) { cap.textContent = cap.dataset.label ?? (cap.dataset.label = cap.textContent); cap.style.fontStyle = "italic"; }
-      else { cap.textContent = typed(tx.photoTitle, t, 23.9, 30); cap.style.fontStyle = "normal"; }
+      if (t < 23.95) { cap.textContent = cap.dataset.label ?? (cap.dataset.label = cap.textContent); cap.style.fontStyle = "italic"; }
+      else { cap.textContent = typed(tx.photoTitle, t, 23.95, 30); cap.style.fontStyle = "normal"; }
     }
   }
   if (name === "stopped") {
@@ -356,7 +397,7 @@ function screenDetails(name, t) {
     const doc = frames.report.doc;
     doc.querySelectorAll("[data-section]").forEach((el) => {
       const i = +el.dataset.section;
-      const p = outEase(phase(t, 36.8 + i * 0.32, 37.25 + i * 0.32));
+      const p = outEase(phase(t, 37.3 + i * 0.32, 37.75 + i * 0.32));
       el.style.opacity = String(p);
       el.style.transform = `translateY(${(1 - p) * 14}px)`;
     });
@@ -365,7 +406,7 @@ function screenDetails(name, t) {
     const secs = doc.querySelectorAll("[data-section]");
     const last = secs[secs.length - 1];
     const end = last.getBoundingClientRect().bottom + win.scrollY - 700;
-    win.scrollTo(0, track([[40.0, 0], [42.9, Math.max(0, end)]], t));
+    win.scrollTo(0, track([[41.4, 0], [44.2, Math.max(0, end)]], t));
   }
 }
 
@@ -382,23 +423,23 @@ async function buildLogo() {
 }
 function logo(t) {
   const mark = $("#mark"), word = $("#word");
-  const on = t > 46.2;
+  const on = t > 49.2;
   $("#logo").style.visibility = on ? "visible" : "hidden";
   if (!on) return;
-  const a = outEase(phase(t, 46.4, 47.3)); // rays fly in and settle
+  const a = outEase(phase(t, 49.4, 50.4)); // rays fly in and settle
   mark.querySelectorAll("path").forEach((p) => {
     const r = +p.dataset.ray, ang = (r / 8) * Math.PI * 2;
     p.style.transformOrigin = "16px 16px";
     p.style.transform = `translate(${Math.cos(ang) * 10 * (1 - a)}px, ${Math.sin(ang) * 10 * (1 - a)}px) rotate(${(1 - a) * 40}deg)`;
     p.style.opacity = String(clamp(a * 1.6));
   });
-  const shrink = ease(phase(t, 47.4, 48.6));
+  const shrink = ease(phase(t, 50.6, 51.8));
   const size = lerp(400, 230, shrink);
   const spin = (1 - a) * -60 + shrink * 20;
   Object.assign(mark.style, { width: `${size}px`, height: `${size}px`, left: `${960 - size / 2}px`, top: `${lerp(340, 190, shrink)}px`, transform: `rotate(${spin}deg)` });
-  const w = outEase(phase(t, 48.5, 49.2));
+  const w = outEase(phase(t, 51.7, 52.4));
   Object.assign(word.style, { left: `${960 - 500}px`, top: `${lerp(560, 500, w)}px`, opacity: String(w) });
-  $("#logo").style.opacity = String(1 - phase(t, 49.35, 49.95));
+  $("#logo").style.opacity = String(1 - phase(t, 53.2, 53.85));
 }
 
 /* ---------- Boot ---------- */
@@ -413,13 +454,13 @@ window.render = (t) => {
   phoneTransform(t);
   const cur = showScreen(t);
   screenDetails(cur, t);
-  if (cur === "rec-photo-noteform" || (t > 26.9 && t < 30.1)) keyboard(t);
+  if (cur === "rec-photo-noteform" || (t > 27.1 && t < 29.8)) keyboard(t);
   else $("#kbd").style.transform = "translateY(100%)";
   cameraApp(t);
   conversation(t);
   handAt(t);
   logo(t);
 };
-window.DURATION = 50;
+window.DURATION = DURATION;
 window.render(0);
 window.ready = true;

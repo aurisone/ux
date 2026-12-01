@@ -106,9 +106,10 @@ async function saveReport(p, save) {
     await p.locator("textarea").first().fill("TK 110/60");
     await p.getByTestId("inline-textarea-submit").click();
     await save("rec-photo-note");
-    await p.getByTestId("stop-recording-top").click();
-    await save("stopped", 25000);
-    await p.getByTestId("report-tab").click();
+    // "Stop and generate" opens the report page right away (the film shows it while the report is prepared).
+    await p.getByTestId("stop-and-generate").click();
+    await p.waitForURL(/\/report\//, { timeout: 60000 });
+    await save("report-preparing", 1500);
     await saveReport(p, save);
     await ctx.close();
   }

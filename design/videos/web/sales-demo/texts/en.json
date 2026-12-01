@@ -141,5 +141,48 @@
     "signature": "Jan Šafanda, MD, attending physician",
     "footer": "Printed 20 Feb 2025, 10:42",
     "page": "Page 1 of 1"
-  }
+  },
+  "voiceover": [
+    [
+      0.1,
+      "Tap the button to add your first visit."
+    ],
+    [
+      4.54,
+      "Start recording and focus on your patient."
+    ],
+    [
+      8.74,
+      "Auris One records your conversation."
+    ],
+    [
+      14.58,
+      "During the conversation, you can also take a photo of a previous report."
+    ],
+    [
+      20.3,
+      "Make sure to capture the whole document and keep the photo in focus."
+    ],
+    [
+      26.16,
+      "You can also add your own notes in the app."
+    ],
+    [
+      30.26,
+      "Now we just end the recording of the conversation with the patient."
+    ],
+    [
+      35.18,
+      "Once you have everything together, the complete visit record is ready in a few seconds."
+    ],
+    [
+      43.32,
+      "Then you just review it and copy it into your medical system."
+    ],
+    [
+      50.08,
+      "Auris One, your smart assistant."
+    ]
+  ],
+  "voice": "nPczCjzI2devNBz1zQrb"
 }

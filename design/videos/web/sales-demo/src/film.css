@@ -44,6 +44,6 @@ html, body { margin: 0; background: #b3c3f2; overflow: hidden; }
 #conv .doctor { color: #394e71; text-align: left; }
 #conv .patient { color: #fff; text-align: right; }
 
-#hand { position: absolute; left: 0; top: 0; width: 132px; transform-origin: 30% 10%; }
+#hand { position: absolute; left: 0; top: 0; width: 156px; transform-origin: 50% 50%; opacity: 0; }
 #logo { position: absolute; inset: 0; }
 #logo svg { position: absolute; overflow: visible; }

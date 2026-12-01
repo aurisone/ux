@@ -2,7 +2,8 @@
 // Usage: node tools/render.cjs [en cs sk pl hu] [--fps 60] [--from 0 --to 50] [--stills 1.5,12.5,40]
 // Needs .cache/ui from tools/capture-ui.cjs (run that first: the film shows today's UI). Output: out/sales-demo-<lang>.mp4
 const { chromium } = require("playwright");
-const { spawn } = require("node:child_process");
+const { spawn, execFileSync } = require("node:child_process");
+const { makeAudio } = require("./audio.cjs");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -66,6 +67,15 @@ const server = http.createServer((req, res) => {
     }
     ff.stdin.end();
     await new Promise((r) => ff.on("close", r));
+    if (FROM === 0 && !argv.includes("--to") && !argv.includes("--mute")) {
+      // Voice-over and music, then muxed into the film.
+      const tx = JSON.parse(fs.readFileSync(path.join(ROOT, "texts", `${lang}.json`), "utf8"));
+      const wav = await makeAudio(lang, tx, duration);
+      const tmp = file.replace(/\.mp4$/, ".video.mp4");
+      fs.renameSync(file, tmp);
+      execFileSync("ffmpeg", ["-v", "error", "-y", "-i", tmp, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", file]);
+      fs.rmSync(tmp);
+    }
     console.log(`[render] ${file}`);
     await page.close();
   }
