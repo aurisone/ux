@@ -20,4 +20,8 @@ node tools/render.cjs en --stills 12.5,38               #    single frames to ch
   report says comes from the inputs shown in the film (conversation, discharge report, note).
 - **Timeline**: `src/film.js` (`render(t)` is a pure function of time; camera, hand, screens, typing, logo).
   `src/document.html` is the discharge report the doctor photographs.
-- Not in git: `.cache/` (UI snapshots, fonts, document photos) and `out/`.
+- **Sound**: voice-over sentences (`voiceover` in `texts/<lang>.json`) start at the times of the voiced Czech
+  master; voice per language in `voice` (Czech: Jana, as in the app videos). Music: the licensed
+  `bg-track-music.mp3` (brand team, not in git) → `tools/make-music.sh <file>` builds `.cache/music.wav`.
+- **Camera and hand** replay `tracks/*.json`, measured frame by frame in the reference (`tools/track-*.py`).
+- Not in git: `.cache/` (UI snapshots, fonts, document photos, music, voice clips) and `out/`.

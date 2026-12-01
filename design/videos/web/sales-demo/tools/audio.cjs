@@ -8,7 +8,7 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const CACHE = path.join(ROOT, ".cache", "voice");
 const MUSIC = process.env.SALES_MUSIC || path.join(ROOT, ".cache", "music.wav");
-const MUSIC_DB = Number(process.env.SALES_MUSIC_DB || 0); // the bed stays at its level in the reference mix
+const MUSIC_DB = Number(process.env.SALES_MUSIC_DB || 3.7); // bg-track-music.mp3 sits 3.7 dB louder in the reference mix
 // Mean volume of the voice track in the reference (Demucs stems: voice -22.4 dB, music -29.0 dB): the new voice
 // track is brought to the same mean, so voice and music keep the reference's balance.
 const VOICE_MEAN_DB = -22.4;
@@ -55,7 +55,7 @@ async function makeAudio(lang, tx, duration) {
   const music = fs.existsSync(MUSIC);
   if (!music) console.warn(`[audio] no music bed at ${MUSIC} (set SALES_MUSIC)`);
   const graph = music
-    ? `[0:a]volume=${gain}dB[voice];[1:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=${MUSIC_DB}dB,afade=t=out:st=${duration - 1.2}:d=1.2[bed];[voice][bed]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]`
+    ? `[0:a]volume=${gain}dB[voice];[1:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${duration},volume=${MUSIC_DB}dB[bed];[voice][bed]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]`
     : `[0:a]volume=${gain}dB,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]`;
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", voiceWav, ...(music ? ["-i", MUSIC] : []), "-filter_complex", graph, "-map", "[a]", "-t", String(duration), out]);
   return out;
