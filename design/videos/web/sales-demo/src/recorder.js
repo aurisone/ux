@@ -72,7 +72,7 @@ export async function buildRecorder(parent, r, note, docImg, base) {
 /**
  * State of the recording screen at second t.
  * s: { elapsed (s), photo, note, form (0..1 each, how far open), lift (0..1, the column rising above the keyboard),
- * keyboardTop (px), text (typed so far), focus, press: { [data-rec]: 0..1 } }
+ * keyboardTop (px), text (typed so far), focus }
  */
 export function updateRecorder({ doc }, t, s) {
   const $ = (q) => doc.querySelector(q);
@@ -92,11 +92,6 @@ export function updateRecorder({ doc }, t, s) {
   $(".ta .ph").style.display = s.text ? "none" : "inline";
   $(".ta .caret").style.visibility = s.focus && (t * 2) % 2 < 1.2 ? "visible" : "hidden";
   $(".add").classList.toggle("on", !!s.text);
-  for (const el of doc.querySelectorAll("[data-rec]")) {
-    const p = s.press[el.dataset.rec] ?? 0;
-    el.style.transform = p ? `scale(${1 - 0.03 * p})` : "";
-    el.style.filter = p ? `brightness(${1 - 0.08 * p})` : "";
-  }
   // The column stays centred on the screen; with the form open it rises so the form ends above the keyboard.
   const col = $("#col");
   const h = col.offsetHeight;

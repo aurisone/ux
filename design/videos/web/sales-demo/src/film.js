@@ -396,9 +396,7 @@ function keyboard(t) {
 
 /* The recording screen: photo card after the camera, note form with the keyboard, note card after saving. */
 const NOTE_TYPING = 27.9, NOTE_CPS = 7;
-const press = (tap, t) => (tap ? Math.max(0, 1 - Math.abs(t - tap.t) / 0.15) : 0);
 function recorder(t) {
-  const tapOf = (sel) => TAPS.find((x) => x.sel === `[data-rec="${sel}"]`);
   const formOpen = ease(phase(t, 27.2, 27.45)) * (1 - ease(phase(t, 29.5, 29.75)));
   updateRecorder(frames.recorder, t, {
     elapsed: t - REC_START,
@@ -409,7 +407,6 @@ function recorder(t) {
     keyboardTop: 844 - 300,
     text: typed(tx.note, t, NOTE_TYPING, NOTE_CPS),
     focus: formOpen > 0.5,
-    press: Object.fromEntries(["attach", "note", "add", "generate"].map((k) => [k, press(tapOf(k), t)])),
   });
 }
 
@@ -496,10 +493,21 @@ function scene(t) {
   cameraApp(t);
   conversation(t);
 }
+/** Every tapped button gives way under the finger: it shrinks a little (more for small ones) and darkens. */
+function pressEffects(t) {
+  for (const tap of TAPS.filter((x) => !x.silent)) {
+    const el = tap.cam ? $("#cam .shutter") : [...frames[tap.screen].doc.querySelectorAll(tap.sel)].find((e) => e.getBoundingClientRect().width > 0);
+    const p = Math.max(0, 1 - Math.abs(t - tap.t) / 0.15);
+    el.style.transform = p ? `scale(${1 - p * clamp(8 / el.offsetWidth, 0.03, 0.12)})` : "";
+    el.style.filter = p ? `brightness(${1 - 0.08 * p})` : "";
+  }
+}
+
 measureReframe();
 measureTaps();
 window.render = (t) => {
   scene(t);
+  pressEffects(t);
   handAt(t);
   logo(t);
 };
