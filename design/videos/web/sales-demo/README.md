@@ -11,6 +11,7 @@ source ../../.env.demo                                  # DEMO_CHROMIUM; AURIS_D
 node tools/capture-ui.cjs                               # 1. photograph TODAY's app UI (cs, en, sk) into .cache/ui
 node tools/render.cjs en cs sk pl hu                    # 2. out/sales-demo-<lang>.mp4, 1920x1080, 60 fps, voice-over + music
 node tools/render.cjs en --stills 12.5,38               #    single frames to check
+node tools/render.cjs en cs sk pl hu --scale 2           #    4K (3840x2160): drawn at 2x pixel density, out/sales-demo-<lang>-4k.mp4
 ```
 
 - **Always capture before rendering**: the phone shows snapshots of the real app (its DOM and CSS at 390 px), so the
