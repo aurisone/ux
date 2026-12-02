@@ -5,3 +5,6 @@ tools/bin/
 package-lock.json
 assets/music/*.mp3
 __pycache__/
+# credentials (demo account passwords) never go to this public repo; .env.demo holds no secrets
+*.env
+!.env.demo
