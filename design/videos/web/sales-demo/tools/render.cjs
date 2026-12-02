@@ -1,5 +1,5 @@
 // Render the sales demo film for one or more languages.
-// Usage: node tools/render.cjs [en cs sk pl hu] [--fps 60] [--from 0 --to 50] [--stills 1.5,12.5,40]
+// Usage: node tools/render.cjs [en cs sk pl hu] [--scale 2 (4K)] [--fps 60] [--from 0 --to 50] [--stills 1.5,12.5,40]
 // Needs .cache/ui from tools/capture-ui.cjs (run that first: the film shows today's UI). Output: out/sales-demo-<lang>.mp4
 const { chromium } = require("playwright");
 const { spawn, execFileSync } = require("node:child_process");
@@ -15,6 +15,8 @@ const argv = process.argv.slice(2);
 const opt = (name, def) => (argv.includes(`--${name}`) ? argv[argv.indexOf(`--${name}`) + 1] : def);
 const langs = argv.filter((a, i) => !a.startsWith("--") && !argv[i - 1]?.startsWith("--"));
 const FPS = Number(opt("fps", 60));
+const SCALE = Number(opt("scale", 1)); // 2 = 4K (3840x2160): the page is drawn at twice the pixel density, not upscaled
+const SUFFIX = SCALE === 2 ? "-4k" : SCALE !== 1 ? `-${SCALE}x` : "";
 const FROM = Number(opt("from", 0));
 const STILLS = opt("stills", "");
 
@@ -33,14 +35,14 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({ executablePath: process.env.DEMO_CHROMIUM || undefined });
   for (const lang of langs.length ? langs : ["en"]) {
     // 1. The discharge report the doctor photographs, in this language.
-    const dp = await browser.newPage({ viewport: { width: 1240, height: 1754 } });
+    const dp = await browser.newPage({ viewport: { width: 1240, height: 1754 }, deviceScaleFactor: SCALE });
     await dp.goto(`${base}/document.html?lang=${lang}`);
     await dp.waitForFunction(() => window.ready);
     await dp.locator("#photo").screenshot({ path: path.join(ROOT, ".cache", `doc-${lang}.png`) });
     await dp.close();
 
     // 2. The film, frame by frame.
-    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: SCALE });
     page.on("pageerror", (e) => console.error(`[${lang}] page error:`, e.stack));
     page.on("console", (m) => m.type() === "error" && console.error(`[${lang}] console:`, m.text()));
     await page.goto(`${base}/film.html?lang=${lang}`);
@@ -49,13 +51,13 @@ const server = http.createServer((req, res) => {
     if (STILLS) {
       for (const t of STILLS.split(",").map(Number)) {
         await page.evaluate((x) => window.render(x), t);
-        await page.screenshot({ path: path.join(OUT, `still-${lang}-${t}.png`) });
+        await page.screenshot({ path: path.join(OUT, `still-${lang}${SUFFIX}-${t}.png`) });
       }
       console.log(`[render] ${lang} stills ${STILLS}`);
       await page.close();
       continue;
     }
-    const file = path.join(OUT, FROM > 0 || argv.includes("--to") ? `sales-demo-${lang}-${FROM}-${duration}.mp4` : `sales-demo-${lang}.mp4`);
+    const file = path.join(OUT, FROM > 0 || argv.includes("--to") ? `sales-demo-${lang}${SUFFIX}-${FROM}-${duration}.mp4` : `sales-demo-${lang}${SUFFIX}.mp4`);
     const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", file], { stdio: ["pipe", "inherit", "inherit"] });
     const n = Math.round((duration - FROM) * FPS);
     const t0 = Date.now();
