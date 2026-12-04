@@ -243,15 +243,17 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
 - Na stránce návštěvy je teď vždy jen aktuální verze, takže „Kopírovat“ v liště jednoznačně kopíruje
   ji. Pod zprávou je místo rozbalovače vstup „Historie verzí · N starší verze ›“; otevírá okno i
   pilulka „Verze N ⟲ N“ v hlavičce zprávy.
-- Okno historie (`HistoryWindow`): vlevo seznam verzí (číslo, štítek „Aktuální“, původ, čas),
-  vpravo náhled vybrané verze jen pro čtení. Výchozí výběr je poslední starší verze. Patička říká,
-  co uživatel vidí („Prohlížíte starší verzi…“), a nese akce: sekundární „Obnovit jako aktuální“
-  vlevo, primární „Kopírovat verzi N“ vpravo. Číslo verze v popisku řeší nejasnost, co se kopíruje.
+- Okno historie (`HistoryWindow`) je přes celou obrazovku, aby zpráva měla co nejvíc místa
+  (Ondřej 4. 12.). Jediná štíhlá lišta nahoře (56 px): zavřít, „Historie verzí · název návštěvy“ a
+  vpravo akce, sekundární „Obnovit jako aktuální“ a primární „Kopírovat verzi N“. Spodní lišta ani
+  vysvětlující text nejsou. Vlevo úzký seznam verzí (číslo, štítek „Aktuální“, původ, čas), vpravo
+  náhled vybrané verze jen pro čtení (max. 860 px). Výchozí výběr je poslední starší verze. Číslo
+  verze v popisku tlačítka řeší nejasnost, co se kopíruje.
 - Obnovení nic nepřepisuje: vznikne nová verze nahoře (kopie vybrané, původ „Upraveno lékařem“),
   okno se zavře a toast řekne „Verze 1 je znovu aktuální jako verze 3“. Tím je vyřešený i bod
   „obnovit starší verzi“ z backlogu V7.
-- Mobil: okno přes celou obrazovku, verze jako vodorovně posuvný pruh nahoře, akce pod sebou přes
-  celou šířku. Escape i klik mimo okno ho zavřou.
+- Mobil: v liště zůstane zavřít, „Historie verzí“, obnovení jen jako ikona a „Kopírovat verzi N“;
+  verze jsou pod lištou jako vodorovně posuvný pruh čísel. Escape okno zavře.
 - Otevřené: chip „Zobrazit N vstupů“ v náhledu staré verze zatím nic neotevírá; porovnání dvou
   verzí (rozdíly) prototyp neřeší.
 

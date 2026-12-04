@@ -2971,7 +2971,7 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
     onCopied(sel);
   };
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop hist-backdrop" onClick={onClose}>
       <div
         className="hist-window"
         role="dialog"
@@ -2980,13 +2980,21 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="hist-window-head">
-          <div>
-            <div className="detail-kind">{tx("Historie verzí")}</div>
-            <div id="hist-window-title" className="detail-title">{visit.name}</div>
-          </div>
           <button className="circle-btn circle-btn--ghost" onClick={onClose} aria-label={tx("Zavřít historii")}>
             <X size={18} />
           </button>
+          <div id="hist-window-title" className="hist-window-title">
+            <History size={16} />{" "}{tx("Historie verzí")}
+            <span className="hist-window-sub">{visit.name}</span>
+          </div>
+          <div className="hist-window-actions">
+            {!isCurrent && (
+              <button className="btn-outline" onClick={() => onRestore(sel)} title={tx("Vytvoří novou verzi nahoře, nic se nepřepíše.")} aria-label={tx("Obnovit jako aktuální")}>
+                <Undo2 size={15} />{" "}<span className="hist-btn-label">{tx("Obnovit jako aktuální")}</span></button>
+            )}
+            <button className="btn-dark" onClick={copySel}>
+              <Copy size={15} />{" "}{tx("Kopírovat verzi {0}", sel.number)}</button>
+          </div>
         </div>
         <div className="hist-window-body">
           <nav className="hist-list" aria-label={tx("Verze zprávy")}>
@@ -3009,21 +3017,6 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
           </nav>
           <div className="hist-preview">
             <ReportCard key={sel.id} version={sel} isNewest={false} onToggleList={() => {}} activeListId={null} />
-          </div>
-        </div>
-        <div className="hist-window-foot">
-          <span className="hist-window-note">
-            {isCurrent
-              ? tx("Tuto verzi vidíte i na stránce návštěvy.")
-              : tx("Prohlížíte starší verzi. Zpráva na stránce návštěvy zůstává beze změny.")}
-          </span>
-          <div className="modal-actions">
-            {!isCurrent && (
-              <button className="btn-outline" onClick={() => onRestore(sel)}>
-                <Undo2 size={15} />{" "}{tx("Obnovit jako aktuální")}</button>
-            )}
-            <button className="btn-dark" onClick={copySel}>
-              <Copy size={15} />{" "}{tx("Kopírovat verzi {0}", sel.number)}</button>
           </div>
         </div>
       </div>
@@ -6547,10 +6540,15 @@ textarea,input{font-family:inherit;color-scheme:light}
 .hist-toggle{width:min(780px,100%);margin:14px auto 0;display:flex;align-items:center;gap:9px;border:none;background:none;font-size:var(--fs-title);font-weight:var(--fw-title);color:var(--color-text);cursor:pointer;padding:4px 0}
 .hist-toggle:hover{opacity:.85}
 .hist-toggle-count{font-family:var(--font-body);font-size:var(--fs-label);font-weight:var(--fw-label);color:var(--color-muted);margin-left:2px}
-.hist-window{background:var(--color-panel);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);width:min(1100px,calc(100vw - 48px));height:min(820px,calc(100vh - 48px));display:flex;flex-direction:column;overflow:hidden}
-.hist-window-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--color-line)}
+.hist-window{background:var(--color-page);width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.hist-window-head{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:56px;box-sizing:border-box;background:var(--color-panel);border-bottom:1px solid var(--color-line)}
+.hist-window-title{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:var(--fs-strong);font-weight:var(--fw-strong);color:var(--color-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-window-sub{color:var(--color-muted);font-weight:var(--fw-label);overflow:hidden;text-overflow:ellipsis}
+.hist-window-sub::before{content:"·";margin-right:8px}
+.hist-window-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.hist-window-actions .btn-outline,.hist-window-actions .btn-dark{height:38px;padding:0 16px;font-size:var(--fs-label);font-weight:var(--fw-label);white-space:nowrap;box-sizing:border-box}
 .hist-window-body{flex:1;min-height:0;display:flex}
-.hist-list{width:240px;flex-shrink:0;border-right:1px solid var(--color-line);overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:4px}
+.hist-list{width:220px;flex-shrink:0;border-right:1px solid var(--color-line);background:var(--color-panel);overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
 .hist-item{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:none;background:none;border-radius:var(--r-md);padding:10px 12px;color:var(--color-text);cursor:pointer;transition:background var(--ease)}
 .hist-item:hover{background:var(--color-subtle)}
 .hist-item--on{background:var(--color-action)}
@@ -6558,19 +6556,18 @@ textarea,input{font-family:inherit;color-scheme:light}
 .hist-item-name{font-size:var(--fs-strong);font-weight:var(--fw-strong)}
 .hist-item-badge{font-size:var(--fs-overline);font-weight:var(--fw-overline);color:var(--color-success);background:var(--color-success-tint);border-radius:var(--r-sm);padding:1px 6px}
 .hist-item-sub{font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted)}
-.hist-preview{flex:1;min-width:0;overflow-y:auto;padding:18px 22px;background:var(--color-page)}
-.hist-preview .report-card{margin:0 auto}
-.hist-window-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 22px;border-top:1px solid var(--color-line)}
-.hist-window-note{font-size:var(--fs-label);font-weight:var(--fw-label);color:var(--color-muted)}
+.hist-preview{flex:1;min-width:0;overflow-y:auto;padding:20px 24px 40px;background:var(--color-page)}
+.hist-preview .report-card{margin:0 auto;width:min(860px,100%)}
 @media (max-width: 768px){
-  .hist-window{width:100vw;height:100dvh;border-radius:0}
+  .hist-window-head{padding:6px 8px;gap:6px}
+  .hist-window-sub{display:none}
+  .hist-btn-label{display:none}
+  .hist-window-actions .btn-outline,.hist-window-actions .btn-dark{padding:0 12px}
   .hist-window-body{flex-direction:column}
-  .hist-list{width:auto;flex-direction:row;border-right:none;border-bottom:1px solid var(--color-line);overflow-x:auto;overflow-y:hidden;flex-shrink:0}
-  .hist-item{width:auto;flex-shrink:0;white-space:nowrap}
-  .hist-preview{padding:12px}
-  .hist-window-foot{flex-direction:column;align-items:stretch;gap:10px}
-  .hist-window-foot .modal-actions{justify-content:stretch}
-  .hist-window-foot .modal-actions button{flex:1;justify-content:center}
+  .hist-list{width:auto;flex-direction:row;border-right:none;border-bottom:1px solid var(--color-line);overflow-x:auto;overflow-y:hidden;flex-shrink:0;padding:6px}
+  .hist-item{width:auto;flex-shrink:0;white-space:nowrap;padding:6px 10px}
+  .hist-item-sub{display:none}
+  .hist-preview{padding:10px 10px 24px}
 }
 .dictate-bar{display:flex;align-items:center;gap:10px}
 .dictate-field{flex:1;display:flex;align-items:center;gap:9px;border:1.5px solid var(--color-line);border-radius:var(--r-lg);padding:6px 6px 6px 14px;background:var(--color-panel);transition:border-color var(--ease)}

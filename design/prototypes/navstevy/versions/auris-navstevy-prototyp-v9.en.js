@@ -626,6 +626,7 @@ export const EN = {
   "Tuto verzi vidíte i na stránce návštěvy.": "This is the version shown on the visit page.",
   "Prohlížíte starší verzi. Zpráva na stránce návštěvy zůstává beze změny.": "You are viewing an older version. The report on the visit page stays unchanged.",
   "Obnovit jako aktuální": "Restore as current",
+  "Vytvoří novou verzi nahoře, nic se nepřepíše.": "Creates a new version on top, nothing is overwritten.",
   "Kopírovat verzi {0}": "Copy version {0}",
   "Verze {0} byla zkopírována do schránky": "Version {0} was copied to the clipboard",
   "Verze {0} je znovu aktuální jako verze {1}": "Version {0} is current again as version {1}"
