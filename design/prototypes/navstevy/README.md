@@ -241,8 +241,9 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
   rozbalení „Zobrazit starší verze“ byly všechny verze pod sebou a nebylo jasné, že „Kopírovat“ v
   liště kopíruje jen poslední verzi.
 - Na stránce návštěvy je teď vždy jen aktuální verze, takže „Kopírovat“ v liště jednoznačně kopíruje
-  ji. Pod zprávou je místo rozbalovače vstup „Historie verzí · N starší verze ›“; otevírá okno i
-  pilulka „Verze N ⟲ N“ v hlavičce zprávy.
+  ji. U aktuální zprávy se nezobrazuje číslo verze; v metadatech pod názvem je jen drobné textové CTA
+  „Zobrazit historii verzí“ (když existuje starší verze). Druhý vstup je položka „Historie verzí“
+  s počtem verzí v menu ⋮ návštěvy, ať je funkce vidět (Ondřej 4. 12.). Rozbalovač pod zprávou zmizel.
 - Okno historie (`HistoryWindow`) je přes celou obrazovku, aby zpráva měla co nejvíc místa
   (Ondřej 4. 12.). Nahoře jen minimální lišta bez pozadí (44 px): zavřít a tlumený popisek
   „Historie verzí · název návštěvy“. Akce jsou dole v plovoucí pilulce nad náhledem, stejně jako

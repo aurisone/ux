@@ -2357,15 +2357,13 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
             )}
           </h2>
           <div className="report-sub">
-            {isNewest && onOpenHistory && historyCount > 0 ? (
-              <Tip text={tx("Zobrazit historii verzí")}>
-                <button className="version-pill version-pill--link" onClick={onOpenHistory}>{tx("Verze")}{" "}{version.number} <History size={12} /> {historyCount}
-                </button>
-              </Tip>
-            ) : (
-              <span className="version-pill">{tx("Verze")}{" "}{version.number}</span>
+            {/* v9: u aktuální zprávy místo čísla verze jen drobné CTA do historie */}
+            {!isNewest && (
+              <>
+                <span className="version-pill">{tx("Verze")}{" "}{version.number}</span>
+                <span className="report-sub-dot">·</span>
+              </>
             )}
-            <span className="report-sub-dot">·</span>
             <OriginBadge origin={version.origin} />
             <span className="report-sub-dot">·</span>
             <span>{version.createdAt}</span>
@@ -2375,6 +2373,13 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
               active={activeListId === listKey}
               onClick={() => onToggleList(listKey)}
             />
+            {isNewest && onOpenHistory && historyCount > 0 && (
+              <>
+                <span className="report-sub-dot">·</span>
+                <button className="hist-cta" onClick={onOpenHistory} aria-haspopup="dialog">
+                  <History size={12} />{" "}{tx("Zobrazit historii verzí")}</button>
+              </>
+            )}
             {draftDirty && (
               <>
                 <span className="report-sub-dot">·</span>
@@ -4851,6 +4856,15 @@ export default function AurisPrototype() {
                   }}
                 >
                   <Plus size={14} />{" "}{tx("Přidat vstupy")}</button>
+                {visit.versions.length > 1 && (
+                  <button
+                    className={`popover-item ${generating ? "popover-item--disabled" : ""}`}
+                    onClick={generating ? undefined : () => { setVisitMenuOpen(false); openHistory(); }}
+                  >
+                    <History size={14} />{" "}{tx("Historie verzí")}
+                    <span className="hist-menu-count">{visit.versions.length}</span>
+                  </button>
+                )}
                 <div className="popover-div" />
                 <button
                   className={`popover-item ${generating ? "popover-item--disabled" : ""}`}
@@ -5283,18 +5297,6 @@ export default function AurisPrototype() {
                     const open = !!historyOpen[visit.id];
                     return (
                       <>
-                        {generating ? null : (
-                          <button
-                            className="hist-toggle"
-                            onClick={openHistory}
-                            aria-haspopup="dialog"
-                          >
-                            <History size={17} />{" "}
-                            {tx("Historie verzí")}
-                            <span className="hist-toggle-count">{history.length}{" "}{history.length < 5 ? tx("starší verze") : tx("starších verzí")}</span>
-                            <ChevronRight size={16} />
-                          </button>
-                        )}
                         {open && !generating && (
                           <HistoryWindow
                             visit={visit}
@@ -6541,6 +6543,9 @@ textarea,input{font-family:inherit;color-scheme:light}
 .codes-card-title{font-size:var(--fs-strong);font-weight:var(--fw-strong);color:var(--color-text);margin-bottom:4px}
 .hist-toggle{width:min(780px,100%);margin:14px auto 0;display:flex;align-items:center;gap:9px;border:none;background:none;font-size:var(--fs-title);font-weight:var(--fw-title);color:var(--color-text);cursor:pointer;padding:4px 0}
 .hist-toggle:hover{opacity:.85}
+.hist-cta{display:inline-flex;align-items:center;gap:4px;border:none;background:none;padding:2px 4px;margin:0 -4px;border-radius:var(--r-sm);font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted);cursor:pointer;text-decoration:underline;text-decoration-color:var(--color-line);text-underline-offset:3px;transition:color var(--ease),background var(--ease)}
+.hist-cta:hover{color:var(--color-text);background:var(--color-subtle)}
+.hist-menu-count{margin-left:auto;font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted)}
 .hist-toggle-count{font-family:var(--font-body);font-size:var(--fs-label);font-weight:var(--fw-label);color:var(--color-muted);margin-left:2px}
 .hist-window{background:var(--color-page);width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .hist-window-head{display:flex;align-items:center;gap:6px;padding:4px 10px;min-height:44px;box-sizing:border-box}
