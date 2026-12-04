@@ -17,13 +17,15 @@ Forky jsou záměr. Starší verze se nepřepisují, slouží jako reference a A
 | V4    | reference           | Explicitní „Přegenerovat zprávu", split-button export, integrace, kebaby, lékový agent, `[DOPLNIT]`                                            |
 | V5    | reference           | Fork V4: editační chat v bočním panelu                                                                                                         |
 | V6    | reference / testováno | Fork V4: režim vstupů (karta nad composerem), popelničky, jednotné tinty vstupů, e-mail a tisk ve splitu, editor jako souvislý text, sekce Šablony, design tokeny, Geist |
-| V8    | **aktivní / koncept** | Fork V7: týmy a sdílení návštěv v týmu: přepínač prostoru nad „Nová návštěva“ (Moje návštěvy / týmy), návštěva patří tomu, pod kým vznikla, chip „V týmu …“ u konceptu, autor a tým v metadatech, kolegové vidí návštěvy týmu |
+| V9    | **aktivní / koncept** | Fork V8: historie verzí ve vlastním okně (TASK-3283): na stránce návštěvy jen aktuální verze, starší verze v okně se seznamem a náhledem, „Kopírovat verzi N“ a „Obnovit jako aktuální“ |
+| V8    | koncept | Fork V7: týmy a sdílení návštěv v týmu: přepínač prostoru nad „Nová návštěva“ (Moje návštěvy / týmy), návštěva patří tomu, pod kým vznikla, chip „V týmu …“ u konceptu, autor a tým v metadatech, kolegové vidí návštěvy týmu |
 | V7    | reference / testováno | Fork V6: zapracování 4 testů (TASK-2473) a připomínek z vývoje: verze jako kotva, skrývání sekcí, zastavení diktátu = provedení, caret provede i zapamatuje, ploché ⋯ menu, kódy jen s integrací, dialog „Nahrávat další návštěvu?", pojmenování z důvodu návštěvy |
 
 Publikované náhledy (privátní odkazy, sdílení přes Share menu):
 V1 `A2ZvoxpDxUCmNtnZkYmsyM`, V2 `27zkAmbiStW4i5SZhNdc2Y`, V3 `XZiSetPMdByX4oLkYEQAqA`,
 V4 `J4tFfQgav3dft5tX3wbS7Z`, V5 `93z47HfuiE9shUPNJ58RV1`, V6 `Loy5jEKbwyUaa8aLaaZAU1`,
-V7 `QHkrhDS5bGZLh8LFLU6F16`, V7 dark `NNDNmGhSyZ85d2dbXUitGL`, V8 `PjwWHxnDNmSHSas9yPZrfZ`
+V7 `QHkrhDS5bGZLh8LFLU6F16`, V7 dark `NNDNmGhSyZ85d2dbXUitGL`, V8 `PjwWHxnDNmSHSas9yPZrfZ`,
+V9 `3wzHVRxypXKwA8L2uf8gSN`, V9 dark `7AYAybi39vvqNwAq3WbEqs`
 (`https://claude.ai/artifact/<id>`).
 
 ## Spuštění
@@ -34,14 +36,14 @@ se neinstaluje.
 ```sh
 pnpm install
 pnpm exec vite --config design/prototypes/navstevy/harness/vite.config.mjs
-# http://localhost:5199/?v=v8   (v1 … v8, výchozí v8)
+# http://localhost:5199/?v=v9   (v1 … v9, výchozí v9)
 ```
 
 ## Build do jednoho HTML
 
 ```sh
-node design/prototypes/navstevy/harness/build.mjs v8
-# design/prototypes/navstevy/dist/auris-navstevy-v8.html (v7, v6 … stejně)
+node design/prototypes/navstevy/harness/build.mjs v9
+# design/prototypes/navstevy/dist/auris-navstevy-v9.html (v8, v7 … stejně)
 node design/prototypes/navstevy/harness/build.mjs v7 --theme=dark
 # design/prototypes/navstevy/dist/auris-navstevy-v7-dark.html (tmavý režim vynucený)
 ```
@@ -232,6 +234,26 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
 - Neřešeno (otevřené otázky pro produkt): přesun hotové návštěvy do jiného týmu (⋯ menu
   „Přesunout do…“), sdílené šablony a integrace per tým, hledání napříč prostory, správa členů,
   co se stane s rozpracovaným záznamem při přepnutí (prototyp záznam nezastaví, jen přepne seznam).
+
+### V9 (4. 12. 2026, historie verzí ve vlastním okně; koncept, netestováno)
+
+- Problém z V7/V8 ([TASK-3283](https://app.notion.com/p/41eb730d8be48054a02ce5b1695a214b)): po
+  rozbalení „Zobrazit starší verze“ byly všechny verze pod sebou a nebylo jasné, že „Kopírovat“ v
+  liště kopíruje jen poslední verzi.
+- Na stránce návštěvy je teď vždy jen aktuální verze, takže „Kopírovat“ v liště jednoznačně kopíruje
+  ji. Pod zprávou je místo rozbalovače vstup „Historie verzí · N starší verze ›“; otevírá okno i
+  pilulka „Verze N ⟲ N“ v hlavičce zprávy.
+- Okno historie (`HistoryWindow`): vlevo seznam verzí (číslo, štítek „Aktuální“, původ, čas),
+  vpravo náhled vybrané verze jen pro čtení. Výchozí výběr je poslední starší verze. Patička říká,
+  co uživatel vidí („Prohlížíte starší verzi…“), a nese akce: sekundární „Obnovit jako aktuální“
+  vlevo, primární „Kopírovat verzi N“ vpravo. Číslo verze v popisku řeší nejasnost, co se kopíruje.
+- Obnovení nic nepřepisuje: vznikne nová verze nahoře (kopie vybrané, původ „Upraveno lékařem“),
+  okno se zavře a toast řekne „Verze 1 je znovu aktuální jako verze 3“. Tím je vyřešený i bod
+  „obnovit starší verzi“ z backlogu V7.
+- Mobil: okno přes celou obrazovku, verze jako vodorovně posuvný pruh nahoře, akce pod sebou přes
+  celou šířku. Escape i klik mimo okno ho zavřou.
+- Otevřené: chip „Zobrazit N vstupů“ v náhledu staré verze zatím nic neotevírá; porovnání dvou
+  verzí (rozdíly) prototyp neřeší.
 
 ## Kam dál
 
