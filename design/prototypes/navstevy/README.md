@@ -244,18 +244,16 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
   ji. Pod zprávou je místo rozbalovače vstup „Historie verzí · N starší verze ›“; otevírá okno i
   pilulka „Verze N ⟲ N“ v hlavičce zprávy.
 - Okno historie (`HistoryWindow`) je přes celou obrazovku, aby zpráva měla co nejvíc místa
-  (Ondřej 4. 12.). Jediná štíhlá lišta nahoře (56 px): zavřít, „Historie verzí · název návštěvy“ a
-  vpravo akce, sekundární „Obnovit jako aktuální“ a primární „Kopírovat verzi N“. Spodní lišta ani
-  vysvětlující text nejsou. Vlevo úzký seznam verzí (číslo, štítek „Aktuální“, původ, čas), vpravo
-  náhled vybrané verze jen pro čtení (max. 860 px). Výchozí výběr je poslední starší verze. Číslo
-  verze v popisku tlačítka řeší nejasnost, co se kopíruje.
-- Obnovení nic nepřepisuje: vznikne nová verze nahoře (kopie vybrané, původ „Upraveno lékařem“),
-  okno se zavře a toast řekne „Verze 1 je znovu aktuální jako verze 3“. Tím je vyřešený i bod
-  „obnovit starší verzi“ z backlogu V7.
+  (Ondřej 4. 12.). Nahoře jen minimální lišta bez pozadí (44 px): zavřít a tlumený popisek
+  „Historie verzí · název návštěvy“. Akce jsou dole v plovoucí pilulce nad náhledem, stejně jako
+  lišta na stránce návštěvy (CTA v aplikaci dáváme dolů): sekundární „Obnovit jako aktuální“ vlevo,
+  primární „Kopírovat verzi N“ vpravo. Vlevo úzký seznam verzí (číslo, štítek „Aktuální“, původ,
+  čas), vpravo náhled vybrané verze jen pro čtení (max. 860 px). Výchozí výběr je poslední starší
+  verze. Číslo verze v popisku tlačítka řeší nejasnost, co se kopíruje.
 - Výchozí motiv je světlý, ne podle systému (Ondřej 4. 12.); systémový a tmavý jdou zvolit v menu
   účtu, `?theme=dark` a build `--theme=dark` dál vynutí tmavý.
-- Mobil: v liště zůstane zavřít, „Historie verzí“, obnovení jen jako ikona a „Kopírovat verzi N“;
-  verze jsou pod lištou jako vodorovně posuvný pruh čísel. Escape okno zavře.
+- Mobil: nahoře zavřít a „Historie verzí“, pod tím vodorovně posuvný pruh čísel verzí; dole
+  plovoucí lišta s obnovením jako ikonou a „Kopírovat verzi N“ přes zbytek šířky. Escape okno zavře.
 - Otevřené: chip „Zobrazit N vstupů“ v náhledu staré verze zatím nic neotevírá; porovnání dvou
   verzí (rozdíly) prototyp neřeší.
 

@@ -2987,14 +2987,6 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
             <History size={16} />{" "}{tx("Historie verzí")}
             <span className="hist-window-sub">{visit.name}</span>
           </div>
-          <div className="hist-window-actions">
-            {!isCurrent && (
-              <button className="btn-outline" onClick={() => onRestore(sel)} title={tx("Vytvoří novou verzi nahoře, nic se nepřepíše.")} aria-label={tx("Obnovit jako aktuální")}>
-                <Undo2 size={15} />{" "}<span className="hist-btn-label">{tx("Obnovit jako aktuální")}</span></button>
-            )}
-            <button className="btn-dark" onClick={copySel}>
-              <Copy size={15} />{" "}{tx("Kopírovat verzi {0}", sel.number)}</button>
-          </div>
         </div>
         <div className="hist-window-body">
           <nav className="hist-list" aria-label={tx("Verze zprávy")}>
@@ -3015,8 +3007,18 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
               </button>
             ))}
           </nav>
-          <div className="hist-preview">
-            <ReportCard key={sel.id} version={sel} isNewest={false} onToggleList={() => {}} activeListId={null} />
+          <div className="hist-main">
+            <div className="hist-preview">
+              <ReportCard key={sel.id} version={sel} isNewest={false} onToggleList={() => {}} activeListId={null} />
+            </div>
+            <div className="hist-dock">
+              {!isCurrent && (
+                <button className="btn-outline" onClick={() => onRestore(sel)} title={tx("Vytvoří novou verzi nahoře, nic se nepřepíše.")} aria-label={tx("Obnovit jako aktuální")}>
+                  <Undo2 size={15} />{" "}<span className="hist-btn-label">{tx("Obnovit jako aktuální")}</span></button>
+              )}
+              <button className="btn-dark" onClick={copySel}>
+                <Copy size={15} />{" "}{tx("Kopírovat verzi {0}", sel.number)}</button>
+            </div>
           </div>
         </div>
       </div>
@@ -6541,14 +6543,15 @@ textarea,input{font-family:inherit;color-scheme:light}
 .hist-toggle:hover{opacity:.85}
 .hist-toggle-count{font-family:var(--font-body);font-size:var(--fs-label);font-weight:var(--fw-label);color:var(--color-muted);margin-left:2px}
 .hist-window{background:var(--color-page);width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-.hist-window-head{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:56px;box-sizing:border-box;background:var(--color-panel);border-bottom:1px solid var(--color-line)}
-.hist-window-title{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:var(--fs-strong);font-weight:var(--fw-strong);color:var(--color-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hist-window-sub{color:var(--color-muted);font-weight:var(--fw-label);overflow:hidden;text-overflow:ellipsis}
-.hist-window-sub::before{content:"·";margin-right:8px}
-.hist-window-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.hist-window-actions .btn-outline,.hist-window-actions .btn-dark{height:38px;padding:0 16px;font-size:var(--fs-label);font-weight:var(--fw-label);white-space:nowrap;box-sizing:border-box}
-.hist-window-body{flex:1;min-height:0;display:flex}
-.hist-list{width:220px;flex-shrink:0;border-right:1px solid var(--color-line);background:var(--color-panel);overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.hist-window-head{display:flex;align-items:center;gap:6px;padding:4px 10px;min-height:44px;box-sizing:border-box}
+.hist-window-title{flex:1;min-width:0;display:flex;align-items:center;gap:7px;font-size:var(--fs-label);font-weight:var(--fw-label);color:var(--color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-window-sub{overflow:hidden;text-overflow:ellipsis}
+.hist-window-sub::before{content:"·";margin-right:7px}
+.hist-main{flex:1;min-width:0;position:relative;display:flex}
+.hist-dock{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--color-panel);border-radius:var(--r-pill);box-shadow:var(--shadow-float);padding:8px;white-space:nowrap}
+.hist-dock .btn-outline,.hist-dock .btn-dark{height:42px;padding:0 18px;white-space:nowrap;box-sizing:border-box}
+.hist-window-body{flex:1;min-height:0;display:flex;border-top:1px solid var(--color-line)}
+.hist-list{width:220px;flex-shrink:0;overflow-y:auto;padding:4px 8px 8px;display:flex;flex-direction:column;gap:4px}
 .hist-item{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:none;background:none;border-radius:var(--r-md);padding:10px 12px;color:var(--color-text);cursor:pointer;transition:background var(--ease)}
 .hist-item:hover{background:var(--color-subtle)}
 .hist-item--on{background:var(--color-action)}
@@ -6556,18 +6559,20 @@ textarea,input{font-family:inherit;color-scheme:light}
 .hist-item-name{font-size:var(--fs-strong);font-weight:var(--fw-strong)}
 .hist-item-badge{font-size:var(--fs-overline);font-weight:var(--fw-overline);color:var(--color-success);background:var(--color-success-tint);border-radius:var(--r-sm);padding:1px 6px}
 .hist-item-sub{font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted)}
-.hist-preview{flex:1;min-width:0;overflow-y:auto;padding:20px 24px 40px;background:var(--color-page)}
+.hist-preview{flex:1;min-width:0;overflow-y:auto;padding:20px 24px 110px;border-left:1px solid var(--color-line)}
 .hist-preview .report-card{margin:0 auto;width:min(860px,100%)}
 @media (max-width: 768px){
-  .hist-window-head{padding:6px 8px;gap:6px}
+  .hist-window-head{padding:2px 4px;gap:4px}
   .hist-window-sub{display:none}
   .hist-btn-label{display:none}
-  .hist-window-actions .btn-outline,.hist-window-actions .btn-dark{padding:0 12px}
+  .hist-main{flex-direction:column}
+  .hist-dock{left:12px;right:12px;bottom:12px;transform:none;justify-content:flex-end}
+  .hist-dock .btn-dark{flex:1;justify-content:center}
   .hist-window-body{flex-direction:column}
   .hist-list{width:auto;flex-direction:row;border-right:none;border-bottom:1px solid var(--color-line);overflow-x:auto;overflow-y:hidden;flex-shrink:0;padding:6px}
   .hist-item{width:auto;flex-shrink:0;white-space:nowrap;padding:6px 10px}
   .hist-item-sub{display:none}
-  .hist-preview{padding:10px 10px 24px}
+  .hist-preview{padding:10px 10px 96px;border-left:none}
 }
 .dictate-bar{display:flex;align-items:center;gap:10px}
 .dictate-field{flex:1;display:flex;align-items:center;gap:9px;border:1.5px solid var(--color-line);border-radius:var(--r-lg);padding:6px 6px 6px 14px;background:var(--color-panel);transition:border-color var(--ease)}
