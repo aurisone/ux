@@ -241,22 +241,26 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
   rozbalení „Zobrazit starší verze“ byly všechny verze pod sebou a nebylo jasné, že „Kopírovat“ v
   liště kopíruje jen poslední verzi.
 - Na stránce návštěvy je teď vždy jen aktuální verze, takže „Kopírovat“ v liště jednoznačně kopíruje
-  ji. U aktuální zprávy se nezobrazuje číslo verze; v metadatech pod názvem je jen drobné textové CTA
-  „Zobrazit historii verzí“ (když existuje starší verze). Druhý vstup je položka „Historie verzí“
-  s počtem verzí v menu ⋮ návštěvy, ať je funkce vidět (Ondřej 4. 12.). Rozbalovač pod zprávou zmizel.
-- Okno historie (`HistoryWindow`) je přes celou obrazovku, aby zpráva měla co nejvíc místa
-  (Ondřej 4. 12.). Nahoře jen minimální lišta bez pozadí (44 px): zavřít a tlumený popisek
-  „Historie verzí · název návštěvy“. Akce jsou dole v plovoucí pilulce nad náhledem, stejně jako
-  lišta na stránce návštěvy (CTA v aplikaci dáváme dolů): sekundární „Obnovit jako aktuální“ vlevo,
-  primární „Kopírovat verzi N“ vpravo. Vlevo úzký seznam verzí (číslo, štítek „Aktuální“, původ,
-  čas), vpravo náhled vybrané verze jen pro čtení (max. 860 px). Výchozí výběr je poslední starší
-  verze. Číslo verze v popisku tlačítka řeší nejasnost, co se kopíruje.
-- Výchozí motiv je světlý, ne podle systému (Ondřej 4. 12.); systémový a tmavý jdou zvolit v menu
-  účtu, `?theme=dark` a build `--theme=dark` dál vynutí tmavý.
-- Mobil: nahoře zavřít a „Historie verzí“, pod tím vodorovně posuvný pruh čísel verzí; dole
-  plovoucí lišta s obnovením jako ikonou a „Kopírovat verzi N“ přes zbytek šířky. Escape okno zavře.
-- Otevřené: chip „Zobrazit N vstupů“ v náhledu staré verze zatím nic neotevírá; porovnání dvou
-  verzí (rozdíly) prototyp neřeší.
+  ji. U aktuální zprávy se nezobrazuje číslo verze. Akce nad zprávou mají v metadatech pod názvem
+  jeden vzor (`meta-chip`) s ikonou, popiskem a počtem: „Vstupy“ (ikona složky jako přepínač v
+  produkci) a „Historie“ (hodiny zpět, jen když existuje starší verze). Druhý vstup do historie je
+  položka „Historie verzí“ s počtem v menu ⋮ návštěvy. Rozbalovač pod zprávou zmizel.
+- Okno historie (`HistoryWindow`) je přes celou obrazovku bez horní lišty. Vlevo panel verzí ve
+  stejném stylu jako seznam návštěv (`listpanel`, `visit-item`, `group-label`): nahoře „← Zpět na
+  poslední verzi“ (styl tlačítka „Nová návštěva“), pod tím „Historie verzí“ a položky „Verze N ·
+  aktuální“ s časem a původem. Vpravo nahoře křížek, uprostřed náhled vybrané verze jen pro čtení
+  (max. 860 px), dole plovoucí lišta akcí jako na stránce návštěvy (CTA dáváme dolů): sekundární
+  „Obnovit jako aktuální“, primární „Kopírovat verzi N“. Číslo verze v popisku řeší nejasnost, co se
+  kopíruje. Výchozí výběr je poslední starší verze.
+- Obnovení nic nepřepisuje: vznikne nová verze nahoře (kopie vybrané, původ „Upraveno lékařem“),
+  okno se zavře a toast řekne „Verze 1 je znovu aktuální jako verze 3“. Tím je vyřešený i bod
+  „obnovit starší verzi“ z backlogu V7.
+- Mobil: nahoře „Zpět na poslední verzi“ a křížek, pod tím vodorovný pruh verzí, dole lišta s
+  obnovením jako ikonou a „Kopírovat verzi N“ přes zbytek šířky. Escape okno zavře.
+- Výchozí motiv je světlý, ne podle systému; systémový a tmavý jdou zvolit v menu účtu,
+  `?theme=dark` a build `--theme=dark` dál vynutí tmavý.
+- Všechny úpravy podle Ondřejovy zpětné vazby 4. 12. Otevřené: porovnání dvou verzí (rozdíly)
+  prototyp neřeší.
 
 ## Kam dál
 

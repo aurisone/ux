@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import {
-  Mic, Search, Plus, X, Users, User, ChevronsUpDown, MoreVertical, MoreHorizontal, Copy, Check, Star, ChevronDown, ChevronRight, HelpCircle, Mail, Pencil, Trash2, StickyNote, FileImage, Sparkles, FileText, Download, Play, Pause, Stethoscope, ShieldCheck, ClipboardCheck, CalendarClock, Repeat, UserPlus, MessageCircle, Syringe, LayoutTemplate, Plug, KeyRound, Paperclip, ChevronLeft, ChevronUp, History, Menu, Camera, ClipboardList, ArrowUp, Square, ArrowDown, List, ListOrdered, Link, Eye, Loader2, TextCursor, Printer, UserPen, Bold, Italic, HeartPulse, FileAudio, Folder, CheckSquare, EyeOff, Undo2
+  Mic, Search, Plus, X, Users, User, ChevronsUpDown, MoreVertical, MoreHorizontal, Copy, Check, Star, ChevronDown, ChevronRight, HelpCircle, Mail, Pencil, Trash2, StickyNote, FileImage, Sparkles, FileText, Download, Play, Pause, Stethoscope, ShieldCheck, ClipboardCheck, CalendarClock, Repeat, UserPlus, MessageCircle, Syringe, LayoutTemplate, Plug, KeyRound, Paperclip, ChevronLeft, ChevronUp, History, Menu, Camera, ClipboardList, ArrowUp, Square, ArrowDown, List, ListOrdered, Link, Eye, Loader2, TextCursor, Printer, UserPen, Bold, Italic, HeartPulse, FileAudio, Folder, CheckSquare, EyeOff, Undo2, ArrowLeft
 } from "lucide-react";
 import { EN } from "./auris-navstevy-prototyp-v9.en.js";
 
@@ -1975,7 +1975,16 @@ function InputsCountChip({ version, active, onClick }) {
       aria-expanded={active}
       onClick={onClick}
     >
-      <Paperclip size={12} /> {active ? tx("Skrýt vstupy") : tx("Zobrazit {0} {1}", n, vstupyWord(n))}
+      <Folder size={13} />{" "}{tx("Vstupy")}<span className="meta-chip-count">{n}</span>
+    </button>
+  );
+}
+
+/* v9: akce na zprávě jedním vzorem: Vstupy (složka) a Historie (hodiny zpět) */
+function HistoryChip({ count, onClick }) {
+  return (
+    <button className="meta-chip" onClick={onClick} aria-haspopup="dialog">
+      <History size={13} />{" "}{tx("Historie")}<span className="meta-chip-count">{count}</span>
     </button>
   );
 }
@@ -2367,18 +2376,19 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
             <OriginBadge origin={version.origin} />
             <span className="report-sub-dot">·</span>
             <span>{version.createdAt}</span>
-            <span className="report-sub-dot">·</span>
-            <InputsCountChip
-              version={chipVersion}
-              active={activeListId === listKey}
-              onClick={() => onToggleList(listKey)}
-            />
-            {isNewest && onOpenHistory && historyCount > 0 && (
-              <>
-                <span className="report-sub-dot">·</span>
-                <button className="hist-cta" onClick={onOpenHistory} aria-haspopup="dialog">
-                  <History size={12} />{" "}{tx("Zobrazit historii verzí")}</button>
-              </>
+            {(onToggleList || (isNewest && onOpenHistory && historyCount > 0)) && (
+              <span className="report-chips">
+                {onToggleList && (
+                  <InputsCountChip
+                    version={chipVersion}
+                    active={activeListId === listKey}
+                    onClick={() => onToggleList(listKey)}
+                  />
+                )}
+                {isNewest && onOpenHistory && historyCount > 0 && (
+                  <HistoryChip count={historyCount + 1} onClick={onOpenHistory} />
+                )}
+              </span>
             )}
             {draftDirty && (
               <>
@@ -2984,37 +2994,39 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
         aria-labelledby="hist-window-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="hist-window-head">
-          <button className="circle-btn circle-btn--ghost" onClick={onClose} aria-label={tx("Zavřít historii")}>
-            <X size={18} />
-          </button>
-          <div id="hist-window-title" className="hist-window-title">
-            <History size={16} />{" "}{tx("Historie verzí")}
-            <span className="hist-window-sub">{visit.name}</span>
-          </div>
-        </div>
-        <div className="hist-window-body">
-          <nav className="hist-list" aria-label={tx("Verze zprávy")}>
+        <aside className="listpanel hist-panel" aria-label={tx("Verze zprávy")}>
+          <button className="hist-back" onClick={onClose}>
+            <ArrowLeft size={16} />{" "}{tx("Zpět na poslední verzi")}</button>
+          <div id="hist-window-title" className="group-label">{tx("Historie verzí")}</div>
+          <nav className="hist-list">
             {versions.map((v, i) => (
               <button
                 key={v.id}
-                className={`hist-item ${v.id === sel.id ? "hist-item--on" : ""}`}
+                className={`visit-item ${v.id === sel.id ? "visit-item--active" : ""}`}
                 aria-current={v.id === sel.id ? "true" : undefined}
                 onClick={() => setSelId(v.id)}
               >
-                <span className="hist-item-top">
-                  <span className="hist-item-name">{tx("Verze {0}", v.number)}</span>
-                  {i === 0 && <span className="hist-item-badge">{tx("Aktuální")}</span>}
-                </span>
-                <span className="hist-item-sub">
-                  {v.origin === "AI" ? tx("Vygenerováno AI") : tx("Upraveno lékařem")} · {v.createdAt}
+                <span className="visit-col">
+                  <span className="visit-name">
+                    {tx("Verze {0}", v.number)}
+                    {i === 0 && <span className="visit-reason"> · {tx("aktuální")}</span>}
+                  </span>
+                  <span className="visit-meta">
+                    <span className="visit-time">{v.createdAt}</span>
+                    <span className="visit-meta-dot">·</span>
+                    <span>{v.origin === "AI" ? tx("Vygenerováno AI") : tx("Upraveno lékařem")}</span>
+                  </span>
                 </span>
               </button>
             ))}
           </nav>
+        </aside>
           <div className="hist-main">
+            <button className="circle-btn circle-btn--ghost hist-close" onClick={onClose} aria-label={tx("Zavřít historii")}>
+              <X size={20} />
+            </button>
             <div className="hist-preview">
-              <ReportCard key={sel.id} version={sel} isNewest={false} onToggleList={() => {}} activeListId={null} />
+              <ReportCard key={sel.id} version={sel} isNewest={false} activeListId={null} />
             </div>
             <div className="hist-dock">
               {!isCurrent && (
@@ -3025,7 +3037,6 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
                 <Copy size={15} />{" "}{tx("Kopírovat verzi {0}", sel.number)}</button>
             </div>
           </div>
-        </div>
       </div>
     </div>
   );
@@ -6541,44 +6552,36 @@ textarea,input{font-family:inherit;color-scheme:light}
 .report-card--side{padding:16px 26px}
 .report-card--side .feedback-card{margin-top:0;background:transparent;border-radius:0;padding:0}
 .codes-card-title{font-size:var(--fs-strong);font-weight:var(--fw-strong);color:var(--color-text);margin-bottom:4px}
-.hist-toggle{width:min(780px,100%);margin:14px auto 0;display:flex;align-items:center;gap:9px;border:none;background:none;font-size:var(--fs-title);font-weight:var(--fw-title);color:var(--color-text);cursor:pointer;padding:4px 0}
-.hist-toggle:hover{opacity:.85}
-.hist-cta{display:inline-flex;align-items:center;gap:4px;border:none;background:none;padding:2px 4px;margin:0 -4px;border-radius:var(--r-sm);font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted);cursor:pointer;text-decoration:underline;text-decoration-color:var(--color-line);text-underline-offset:3px;transition:color var(--ease),background var(--ease)}
-.hist-cta:hover{color:var(--color-text);background:var(--color-subtle)}
 .hist-menu-count{margin-left:auto;font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted)}
-.hist-toggle-count{font-family:var(--font-body);font-size:var(--fs-label);font-weight:var(--fw-label);color:var(--color-muted);margin-left:2px}
-.hist-window{background:var(--color-page);width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-.hist-window-head{display:flex;align-items:center;gap:6px;padding:4px 10px;min-height:44px;box-sizing:border-box}
-.hist-window-title{flex:1;min-width:0;display:flex;align-items:center;gap:7px;font-size:var(--fs-label);font-weight:var(--fw-label);color:var(--color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hist-window-sub{overflow:hidden;text-overflow:ellipsis}
-.hist-window-sub::before{content:"·";margin-right:7px}
+.hist-window{background:var(--color-page);width:100vw;height:100vh;height:100dvh;display:flex;overflow:hidden;padding:0 0 0 14px;box-sizing:border-box}
+.hist-window .hist-panel{display:flex;width:296px;flex-shrink:0}
+.hist-back{display:flex;align-items:center;gap:8px;width:100%;padding:12px 13px;border:none;border-radius:var(--r-pill);background:var(--color-action);color:var(--color-text);font-size:var(--fs-strong);font-weight:var(--fw-strong);cursor:pointer;transition:background var(--ease)}
+.hist-back:hover{background:var(--color-action-hover)}
+.hist-list{display:flex;flex-direction:column;overflow-y:auto;min-height:0}
 .hist-main{flex:1;min-width:0;position:relative;display:flex}
+.hist-close{position:absolute;top:18px;right:22px;z-index:2}
+.hist-preview{flex:1;min-width:0;overflow-y:auto;padding:22px 30px 110px 26px}
+.hist-preview .report-card{margin:0 auto;width:min(860px,100%)}
 .hist-dock{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--color-panel);border-radius:var(--r-pill);box-shadow:var(--shadow-float);padding:8px;white-space:nowrap}
 .hist-dock .btn-outline,.hist-dock .btn-dark{height:42px;padding:0 18px;white-space:nowrap;box-sizing:border-box}
-.hist-window-body{flex:1;min-height:0;display:flex;border-top:1px solid var(--color-line)}
-.hist-list{width:220px;flex-shrink:0;overflow-y:auto;padding:4px 8px 8px;display:flex;flex-direction:column;gap:4px}
-.hist-item{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:none;background:none;border-radius:var(--r-md);padding:10px 12px;color:var(--color-text);cursor:pointer;transition:background var(--ease)}
-.hist-item:hover{background:var(--color-subtle)}
-.hist-item--on{background:var(--color-action)}
-.hist-item-top{display:flex;align-items:center;gap:8px}
-.hist-item-name{font-size:var(--fs-strong);font-weight:var(--fw-strong)}
-.hist-item-badge{font-size:var(--fs-overline);font-weight:var(--fw-overline);color:var(--color-success);background:var(--color-success-tint);border-radius:var(--r-sm);padding:1px 6px}
-.hist-item-sub{font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted)}
-.hist-preview{flex:1;min-width:0;overflow-y:auto;padding:20px 24px 110px;border-left:1px solid var(--color-line)}
-.hist-preview .report-card{margin:0 auto;width:min(860px,100%)}
+.report-chips{display:inline-flex;align-items:center;gap:6px;margin-left:4px}
+.meta-chip-count{color:var(--color-muted);margin-left:2px}
 @media (max-width: 768px){
-  .hist-window-head{padding:2px 4px;gap:4px}
-  .hist-window-sub{display:none}
-  .hist-btn-label{display:none}
-  .hist-main{flex-direction:column}
+  .hist-window{flex-direction:column;padding:0}
+  .hist-window .hist-panel{width:auto;margin:0;border-radius:0;border-width:0 0 1px;padding:8px 10px;flex-direction:column;gap:6px}
+  .hist-back{padding:9px 12px;font-size:var(--fs-label);font-weight:var(--fw-label);width:auto;align-self:flex-start;padding-right:44px}
+  .hist-panel .group-label{display:none}
+  .hist-list{flex-direction:row;overflow-x:auto;gap:4px}
+  .hist-list .visit-item{width:auto;flex-shrink:0;padding:7px 11px}
+  .hist-list .visit-meta{display:none}
+  .hist-close{position:fixed;top:8px;right:8px}
+  .hist-main{flex-direction:column;min-height:0}
   .hist-dock{left:12px;right:12px;bottom:12px;transform:none;justify-content:flex-end}
   .hist-dock .btn-dark{flex:1;justify-content:center}
-  .hist-window-body{flex-direction:column}
-  .hist-list{width:auto;flex-direction:row;border-right:none;border-bottom:1px solid var(--color-line);overflow-x:auto;overflow-y:hidden;flex-shrink:0;padding:6px}
-  .hist-item{width:auto;flex-shrink:0;white-space:nowrap;padding:6px 10px}
-  .hist-item-sub{display:none}
-  .hist-preview{padding:10px 10px 96px;border-left:none}
+  .hist-btn-label{display:none}
+  .hist-preview{padding:10px 10px 96px}
 }
+
 .dictate-bar{display:flex;align-items:center;gap:10px}
 .dictate-field{flex:1;display:flex;align-items:center;gap:9px;border:1.5px solid var(--color-line);border-radius:var(--r-lg);padding:6px 6px 6px 14px;background:var(--color-panel);transition:border-color var(--ease)}
 .dictate-field:focus-within{border-color:var(--color-accent)}
