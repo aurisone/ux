@@ -252,6 +252,8 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
 - Obnovení nic nepřepisuje: vznikne nová verze nahoře (kopie vybrané, původ „Upraveno lékařem“),
   okno se zavře a toast řekne „Verze 1 je znovu aktuální jako verze 3“. Tím je vyřešený i bod
   „obnovit starší verzi“ z backlogu V7.
+- Výchozí motiv je světlý, ne podle systému (Ondřej 4. 12.); systémový a tmavý jdou zvolit v menu
+  účtu, `?theme=dark` a build `--theme=dark` dál vynutí tmavý.
 - Mobil: v liště zůstane zavřít, „Historie verzí“, obnovení jen jako ikona a „Kopírovat verzi N“;
   verze jsou pod lištou jako vodorovně posuvný pruh čísel. Escape okno zavře.
 - Otevřené: chip „Zobrazit N vstupů“ v náhledu staré verze zatím nic neotevírá; porovnání dvou

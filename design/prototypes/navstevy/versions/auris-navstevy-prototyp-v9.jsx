@@ -3067,9 +3067,9 @@ export default function AurisPrototype() {
   const [onbCollapsed, setOnbCollapsed] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [accountMenu, setAccountMenu] = useState(false);
-  /* v7 dark: výchozí podle systému, nastavení v menu účtu; build (window.__AURIS_THEME__) nebo ?theme=dark vynutí motiv */
+  /* v9: výchozí světlý motiv (Ondřej 4. 12.), systémový nebo tmavý jde zvolit v menu účtu; build (window.__AURIS_THEME__) nebo ?theme=dark vynutí motiv */
   const [themePref, setThemePref] = useState(
-    () => window.__AURIS_THEME__ || new URLSearchParams(window.location.search).get("theme") || "system"
+    () => window.__AURIS_THEME__ || new URLSearchParams(window.location.search).get("theme") || "light"
   );
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
   useEffect(() => {
