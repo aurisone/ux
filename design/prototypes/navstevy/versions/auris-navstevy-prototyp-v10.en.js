@@ -679,5 +679,8 @@ export const EN = {
   "Připomínky k verzi {0} uvidí tým Aurisu a použije je ke zlepšení zpráv.": "The Auris team will see comments on version {0} and use them to improve reports.",
   "Upravit připomínku": "Edit comment",
   "Smazat připomínku": "Delete comment",
-  "Zatím žádné připomínky. Označte text ve zprávě, nebo u sekce zvolte Připomínka k celé sekci.": "No comments yet. Select text in the report, or choose Comment on the whole section."
+  "Zatím žádné připomínky. Označte text ve zprávě, nebo u sekce zvolte Připomínka k celé sekci.": "No comments yet. Select text in the report, or choose Comment on the whole section.",
+  "Upravujete zprávu": "Editing the report",
+  "Neuloženo": "Unsaved",
+  "Kliknutím mimo zprávu se změny uloží, Esc je zahodí": "Click outside the report to save, Esc discards"
 };

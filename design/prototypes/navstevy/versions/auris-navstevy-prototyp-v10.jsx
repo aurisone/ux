@@ -2384,7 +2384,7 @@ function sectionMarks(history) {
   return out;
 }
 
-function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true, onOpenAnnotations, annotCount = 0, onSaveDraft, saved, history = [] }) {
+function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true, onOpenAnnotations, annotCount = 0, onSaveDraft, saved, history = [], onEditorFocus, onEditorExit, onEditorCancel }) {
   const [hideMenu, setHideMenu] = useState(null);
   const [codesOpen, setCodesOpen] = useState(false);
   const showCodes = codesEnabled || codesOpen;
@@ -2480,11 +2480,15 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
       }
       setTokenMenu(null);
     }
+    /* v10: Esc změny opravdu zahodí (dřív blur napřed uložil) */
     if (e.key === "Escape") {
       e.preventDefault();
       setSelBubble(null);
-      root.blur();
-      onDraftCancel();
+      if (onEditorCancel) onEditorCancel();
+      else {
+        onDraftCancel();
+        root.blur();
+      }
       return;
     }
     const bodies0 = bodyEls();
@@ -2587,8 +2591,9 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
     setSelBubble(null);
     if (tokenMenu) return;
     const to = e.relatedTarget;
-    if (to && to.closest && to.closest(".report-card--live, .popover, .fmt-bubble, .toast")) return;
-    if (draftDirty && onSaveDraft) onSaveDraft();
+    if (to && to.closest && to.closest(".report-card--live, .popover, .fmt-bubble, .toast, .manual-bar")) return;
+    if (onEditorExit) onEditorExit();
+    else if (draftDirty && onSaveDraft) onSaveDraft();
   };
   const showBubble = (e) => {
     const sel = window.getSelection();
@@ -2688,17 +2693,7 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
                 )}
               </span>
             )}
-            {/* v10: ukládání při odchodu z editoru + explicitní Uložit + štítek Uloženo (sync 2. 11.) */}
-            {live && draftDirty && (
-              <span className="save-state">
-                <span className="unsaved-badge">{tx("Neuložené úpravy")}</span>
-                {onSaveDraft && (
-                  <button className="save-btn" onMouseDown={(e) => e.preventDefault()} onClick={onSaveDraft}>
-                    <Check size={13} />{" "}{tx("Uložit")}</button>
-                )}
-                <span className="save-hint">{tx("Esc zahodí")}</span>
-              </span>
-            )}
+            {/* v10: Uložit / Zrušit žijí ve spodní liště (režim úprav), nahoře jen štítek Uloženo */}
             {live && !draftDirty && saved && (
               <span className="save-state">
                 <span className="saved-badge">
@@ -2790,6 +2785,7 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
         onPaste={live ? onEditorPaste : undefined}
         onCut={live ? onEditorCut : undefined}
         onDrop={live ? (e) => e.preventDefault() : undefined}
+        onFocus={live && onEditorFocus ? onEditorFocus : undefined}
         onBlur={live ? onEditorBlur : () => setSelBubble(null)}
       >
       {sections.map((s, idx) => hiddenTitles.includes(s.title) ? (
@@ -3809,6 +3805,9 @@ export default function AurisPrototype() {
   const [draftDirty, setDraftDirty] = useState(false);
   /* v10: štítek Uloženo u zprávy po uložení ruční úpravy */
   const [savedInfo, setSavedInfo] = useState(null);
+  /* v10: režim ručních úprav, spodní lišta ukazuje Zrušit / Uložit změny */
+  const [manualEdit, setManualEdit] = useState(false);
+  const manualCancelRef = useRef(false);
   const [renderDraft, setRenderDraft] = useState(null);
   /* v6: průběh a výsledek pokynu; pravidla uložená „do šablony" (mock pro sekci Šablony) */
   const [applying, setApplying] = useState(false);
@@ -4266,6 +4265,7 @@ export default function AurisPrototype() {
     setDictText("");
     if (dictate) startDictRec();
     else resetDict();
+    setManualEdit(false);
     setEditing(true);
     setInputsMode(false);
     setNoteOpen(false);
@@ -4339,11 +4339,35 @@ export default function AurisPrototype() {
   };
   const commitRef = useRef(commitDraft);
   commitRef.current = commitDraft;
+  const blurEditor = () => {
+    const a = document.activeElement;
+    if (a && a.closest && a.closest(".report-sections--editor")) a.blur();
+  };
+  const exitManualEdit = () => {
+    if (manualCancelRef.current) return;
+    commitRef.current();
+    setManualEdit(false);
+  };
+  const saveManualEdit = () => {
+    manualCancelRef.current = true;
+    commitDraft();
+    setManualEdit(false);
+    blurEditor();
+    manualCancelRef.current = false;
+  };
+  const cancelManualEdit = () => {
+    manualCancelRef.current = true;
+    discardDraft();
+    setManualEdit(false);
+    blurEditor();
+    manualCancelRef.current = false;
+  };
   useEffect(() => {
     if (!draftDirty) return;
     const onDown = (e) => {
-      if (e.target.closest(".report-card--live, .fmt-bubble, .popover, .backdrop, .toast")) return;
+      if (e.target.closest(".report-card--live, .fmt-bubble, .popover, .backdrop, .toast, .manual-bar")) return;
       commitRef.current();
+      setManualEdit(false);
     };
     document.addEventListener("mousedown", onDown, true);
     return () => document.removeEventListener("mousedown", onDown, true);
@@ -5040,7 +5064,7 @@ export default function AurisPrototype() {
     </div>
   );
 
-  const composerMode = editing ? "edit" : recording ? "recording" : noteOpen ? "note" : "default";
+  const composerMode = editing ? "edit" : manualEdit && visit?.versions?.length ? "manual" : recording ? "recording" : noteOpen ? "note" : "default";
   const inputCfg = (visit && templateInputs[visit.visitType]) || DEFAULT_INPUTS;
   const addInput = { audio: startRecording, note: () => setNoteOpen(true), file: handleAddFile };
 
@@ -5151,7 +5175,19 @@ export default function AurisPrototype() {
   );
 
   const composerCore =
-    composerMode === "edit" ? (
+    composerMode === "manual" ? (
+      <div className="prompt-bar manual-bar" onMouseDown={(e) => e.preventDefault()}>
+        <span className="manual-bar-label">
+          <Pencil size={15} />
+          {tx("Upravujete zprávu")}
+          {draftDirty && <span className="unsaved-badge">{tx("Neuloženo")}</span>}
+        </span>
+        <span className="manual-bar-hint">{tx("Kliknutím mimo zprávu se změny uloží, Esc je zahodí")}</span>
+        <button className="btn-outline" onClick={cancelManualEdit}>{tx("Zrušit")}</button>
+        <button className="btn-dark" onClick={saveManualEdit}>
+          <Check size={14} />{" "}{tx("Uložit změny")}</button>
+      </div>
+    ) : composerMode === "edit" ? (
       <div className="prompt-bar">
         <div className={`dictate-field dictate-field--wide ${dictState === "recording" ? "dictate-field--on" : ""}`}>
           {dictScope && (
@@ -5992,6 +6028,9 @@ export default function AurisPrototype() {
                       annotCount={(visit.versions[0].annotations || []).length}
                       history={visit.versions}
                       onSaveDraft={commitDraft}
+                      onEditorFocus={() => setManualEdit(true)}
+                      onEditorExit={exitManualEdit}
+                      onEditorCancel={cancelManualEdit}
                       saved={!!savedInfo && savedInfo.versionId === visit.versions[0].id}
                       onManageTemplates={openTemplates}
                       isNewest
@@ -6942,7 +6981,6 @@ textarea,input{font-family:inherit;color-scheme:light}
 .edit-toolbar-tip{font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted)}
 .section--editable .section-body{cursor:text}
 .report-card--live{transition:border-color var(--ease)}
-.report-card--live:hover{border-color:var(--color-accent)}
 .fmt-bubble .fmt-bubble-btn--wide{width:auto;padding:0 9px;gap:6px;font-size:var(--fs-caption);font-weight:var(--fw-caption);white-space:nowrap}
 .edit-hints{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}
 .edit-hints-drugs{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}
@@ -6954,13 +6992,10 @@ textarea,input{font-family:inherit;color-scheme:light}
 .report-sections--editor{outline:none;caret-color:var(--color-text)}
 /* v10: zpráva je vizuálně jedno pole (Ondřej 8. 12.): rámeček kolem celé zprávy, nadpisy sekcí jako řádky v textu,
    žádné mezery a podbarvení po sekcích; hranici sekce naznačí jen tenká linka vlevo při hoveru */
-.report-card--live .report-sections--editor{margin:4px -14px 0;padding:12px 14px;border:1.5px solid var(--color-line);border-radius:var(--r-md);background:var(--color-panel);transition:border-color var(--ease),box-shadow var(--ease);cursor:text}
-.report-card--live .report-sections--editor:hover{border-color:var(--color-muted)}
-.report-card--live .report-sections--editor:focus{border-color:var(--color-text);box-shadow:0 0 0 1px var(--color-text)}
+.report-card--live .report-sections--editor{margin:4px -14px 0;padding:12px 14px;border:none;border-radius:var(--r-md);background:transparent;transition:background var(--ease);cursor:text}
+.report-card--live .report-sections--editor:hover,.report-card--live .report-sections--editor:focus{background:var(--color-panel)}
 .report-card--live .report-sections--editor .section{position:relative;margin:0;padding:0;border-radius:0;background:none}
 .report-card--live .report-sections--editor .section + .section{margin-top:12px}
-.report-card--live .report-sections--editor .section::before{content:"";position:absolute;left:-9px;top:2px;bottom:2px;width:2px;border-radius:2px;background:transparent;transition:background var(--ease)}
-.report-card--live .report-sections--editor .section:hover::before{background:var(--color-line)}
 .report-card--live .report-sections--editor .section-head{margin-bottom:1px;min-height:28px}
 .report-card--live .report-sections--editor .section-title{font-size:var(--fs-strong);font-weight:var(--fw-heading)}
 .report-card--live .report-sections--editor .section-body{margin:0;padding:0;background:transparent;box-shadow:none}
@@ -6973,7 +7008,10 @@ textarea,input{font-family:inherit;color-scheme:light}
 .save-btn{display:inline-flex;align-items:center;gap:5px;border:none;border-radius:var(--r-pill);background:var(--color-action);color:var(--color-text);padding:3px 11px;font-size:var(--fs-caption);font-weight:var(--fw-strong);cursor:pointer;transition:background var(--ease)}
 .save-btn:hover{background:var(--color-action-hover)}
 .saved-badge{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-overline);font-weight:var(--fw-overline);background:var(--color-success-tint);color:var(--color-success);border-radius:var(--r-xs);padding:2px 8px;white-space:nowrap}
-.save-hint{font-size:var(--fs-caption);color:var(--color-muted);white-space:nowrap}
+.manual-bar{align-items:center}
+.manual-bar-label{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-body);font-weight:var(--fw-strong);color:var(--color-text);min-width:0}
+.manual-bar-hint{flex:1;font-size:var(--fs-caption);color:var(--color-muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:768px){.manual-bar-hint{display:none}.manual-bar-label{flex:1}}
 .token-menu{position:fixed;top:auto;left:auto;z-index:71;min-width:280px}
 .token-menu-head{font-size:var(--fs-overline);font-weight:var(--fw-overline);color:var(--color-muted);padding:6px 13px 4px}
 .token-menu .popover-item--active{background:var(--color-subtle)}
@@ -7623,7 +7661,7 @@ textarea,input{font-family:inherit;color-scheme:light}
   .mrow .typeselect-wrap .tip{min-width:0;flex:0 1 auto}
   .mrow .typeselect{flex:0 1 auto;min-width:0;overflow:hidden}
   .mrow .typeselect .ts-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .composer.composer--docked.composer--mode-note,.composer.composer--docked.composer--mode-edit{border-radius:var(--r-composer);padding:12px}
+  .composer.composer--docked.composer--mode-note,.composer.composer--docked.composer--mode-edit,.composer.composer--docked.composer--mode-manual{border-radius:var(--r-composer);padding:12px}
 }
 .team-wrap{position:relative}
 .listpanel-head{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--color-line)}

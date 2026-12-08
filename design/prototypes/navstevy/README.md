@@ -17,7 +17,7 @@ Forky jsou záměr. Starší verze se nepřepisují, slouží jako reference a A
 | V4    | reference           | Explicitní „Přegenerovat zprávu", split-button export, integrace, kebaby, lékový agent, `[DOPLNIT]`                                            |
 | V5    | reference           | Fork V4: editační chat v bočním panelu                                                                                                         |
 | V6    | reference / testováno | Fork V4: režim vstupů (karta nad composerem), popelničky, jednotné tinty vstupů, e-mail a tisk ve splitu, editor jako souvislý text, sekce Šablony, design tokeny, Geist |
-| V10   | **aktivní / koncept** | Fork V9: nový editor zprávy podle dohod s Topáskem (TASK-3520, TASK-3136): celá zpráva je jedno editovatelné pole s bloky, výběr a šipky napříč sekcemi, sekce nejde smazat, Uložit + štítek Uloženo, stavové ikony úprav v hoveru, štítky Dodiktovat / Doplnit a vkládání přes @, kebab sekce na mobilu; sekční feedback jako režim anotací přes celou obrazovku (TASK-3519) místo karty pod sekcí |
+| V10   | **aktivní / koncept** | Fork V9: nový editor zprávy podle dohod s Topáskem (TASK-3520, TASK-3136): celá zpráva je jedno editovatelné pole s bloky, výběr a šipky napříč sekcemi, sekce nejde smazat, režim úprav ve spodní liště (Zrušit / Uložit změny), stavové ikony úprav v hoveru, štítky Dodiktovat / Doplnit a vkládání přes @, kebab sekce na mobilu; sekční feedback jako režim anotací přes celou obrazovku (TASK-3519) místo karty pod sekcí |
 | V9    | **aktivní / koncept** | Fork V8: historie verzí ve vlastním okně (TASK-3283): na stránce návštěvy jen aktuální verze, starší verze v okně se seznamem a náhledem, „Kopírovat verzi N“ a „Obnovit jako aktuální“; sekční feedback (připomínka k sekci, nabídka po ruční úpravě) |
 | V8    | koncept | Fork V7: týmy a sdílení návštěv v týmu: přepínač prostoru nad „Nová návštěva“ (Moje návštěvy / týmy), návštěva patří tomu, pod kým vznikla, chip „V týmu …“ u konceptu, autor a tým v metadatech, kolegové vidí návštěvy týmu |
 | V7    | reference / testováno | Fork V6: zapracování 4 testů (TASK-2473) a připomínek z vývoje: verze jako kotva, skrývání sekcí, zastavení diktátu = provedení, caret provede i zapamatuje, ploché ⋯ menu, kódy jen s integrací, dialog „Nahrávat další návštěvu?", pojmenování z důvodu návštěvy |
@@ -240,9 +240,10 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
 
 Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, iniciativa Nový editor zprávy).
 
-- **Vizuálně jedno pole (Ondřej 8. 12.):** v živé zprávě je kolem všech sekcí jeden rámeček
-  (`.report-sections--editor`), nadpisy sekcí jsou řádky v textu, sekce nemají vlastní podbarvení
-  ani velké mezery; hranici sekce při hoveru naznačí jen tenká linka vlevo.
+- **Vizuálně jedno pole (Ondřej 8. 12.):** celá zpráva je jedno pole (`.report-sections--editor`)
+  bez rámečku a bez bílého pozadí; při hoveru a během úprav se jen podbarví bíle. Karta zprávy
+  při hoveru nemění barvu okraje. Nadpisy sekcí jsou řádky v textu, sekce nemají vlastní
+  podbarvení ani velké mezery.
 - **Sekční feedback jako režim anotací (TASK-3519, Ondřej 8. 12.):** karta pod sekcí a nabídka po
   ruční úpravě z V9 jsou zrušené. Vstup: chip „Připomínky n“ vedle Vstupů a Historie, akce
   „Připomínka k sekci“ v hoveru i v kebabu. `AnnotationWindow` zabere celou obrazovku jako okno
@@ -273,9 +274,11 @@ Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, 
   obnovení `Undo2`). Verze nesou `editKind` (`manual` / `voice` / `restore`) a u hlasu `instruction`.
   Trvalý odznak „AI“ u sekce zmizel.
 - **Úpravy hlasem** běží dál v panelu pokynu se štítkem sekce (`dictScope`).
-- **Ukládání:** při odchodu z editoru (`onEditorBlur`, focus mimo kartu) i kliknutím mimo kartu,
-  explicitní tlačítko Uložit u štítku „Neuložené úpravy“ s nápovědou „Esc zahodí“; po uložení
-  zelený štítek „Uloženo“ (`savedInfo`).
+- **Režim úprav ve spodní liště (Ondřej 8. 12.):** kliknutím do zprávy se spodní lišta přepne
+  (`composerMode === "manual"`, stav `manualEdit`): „Upravujete zprávu“, štítek „Neuloženo“, Zrušit
+  a Uložit změny. Uloží i kliknutí mimo zprávu (`onEditorBlur` → `onEditorExit`). Zrušit i Esc
+  změny opravdu zahodí (`cancelManualEdit`, ref `manualCancelRef` zabrání uložení při blur).
+  Nahoře v metadatech zůstal jen zelený štítek „Uloženo“ (`savedInfo`).
 - **Tokeny:** místo `[DOPLNIT]` dva štítky Dodiktovat (režim pokynu) a Doplnit (označí štítek, psaní
   ho nahradí). Znak @ otevře nabídku `TOKEN_ITEMS` (Doplnit, Dnešní datum), šipky + Enter vloží.
 - Nezapracováno: text před a za zprávou (dohoda „nepotřebuje úpravy hlasem a presety“) prototyp
