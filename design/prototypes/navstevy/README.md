@@ -26,7 +26,7 @@ Publikované náhledy (privátní odkazy, sdílení přes Share menu):
 V1 `A2ZvoxpDxUCmNtnZkYmsyM`, V2 `27zkAmbiStW4i5SZhNdc2Y`, V3 `XZiSetPMdByX4oLkYEQAqA`,
 V4 `J4tFfQgav3dft5tX3wbS7Z`, V5 `93z47HfuiE9shUPNJ58RV1`, V6 `Loy5jEKbwyUaa8aLaaZAU1`,
 V7 `QHkrhDS5bGZLh8LFLU6F16`, V7 dark `NNDNmGhSyZ85d2dbXUitGL`, V8 `PjwWHxnDNmSHSas9yPZrfZ`,
-V9 `3wzHVRxypXKwA8L2uf8gSN`, V9 dark `7AYAybi39vvqNwAq3WbEqs`, V10 `V10_ARTIFACT_ID`
+V9 `3wzHVRxypXKwA8L2uf8gSN`, V9 dark `7AYAybi39vvqNwAq3WbEqs`, V10 `YLi1qDYBeCiVuH7y4SoYF7`
 (`https://claude.ai/artifact/<id>`).
 
 ## Spuštění
