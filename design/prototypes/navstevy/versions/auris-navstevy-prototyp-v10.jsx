@@ -2376,7 +2376,7 @@ function sectionMarks(history) {
           Icon: Mic,
           tip: v.instruction ? tx("Upraveno hlasem: „{0}“ · {1}", v.instruction, v.createdAt) : tx("Upraveno hlasem · {0}", v.createdAt),
         });
-      else if (v.editKind === "restore") list.push({ kind: "restore", Icon: Undo2, tip: tx("Obnoveno ze starší verze · {0}", v.createdAt) });
+      else if (v.editKind === "restore") list.push({ kind: "restore", Icon: History, tip: tx("Obnoveno ze starší verze · {0}", v.createdAt) });
       else list.push({ kind: "manual", Icon: UserPen, tip: tx("Upraveno ručně · {0}", v.createdAt) });
     }
     out[sec.title] = list;
@@ -3720,7 +3720,7 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
             <div className="hist-dock">
               {!isCurrent && (
                 <button className="btn-outline" onClick={() => onRestore(sel)} title={tx("Vytvoří novou verzi nahoře, nic se nepřepíše.")} aria-label={tx("Obnovit jako aktuální")}>
-                  <Undo2 size={15} />{" "}<span className="hist-btn-label">{tx("Obnovit jako aktuální")}</span></button>
+                  <History size={15} />{" "}<span className="hist-btn-label">{tx("Obnovit jako aktuální")}</span></button>
               )}
               <button className="btn-dark" onClick={copySel}>
                 <Copy size={15} />{" "}{tx("Kopírovat verzi {0}", sel.number)}</button>
