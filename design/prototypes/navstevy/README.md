@@ -17,6 +17,7 @@ Forky jsou záměr. Starší verze se nepřepisují, slouží jako reference a A
 | V4    | reference           | Explicitní „Přegenerovat zprávu", split-button export, integrace, kebaby, lékový agent, `[DOPLNIT]`                                            |
 | V5    | reference           | Fork V4: editační chat v bočním panelu                                                                                                         |
 | V6    | reference / testováno | Fork V4: režim vstupů (karta nad composerem), popelničky, jednotné tinty vstupů, e-mail a tisk ve splitu, editor jako souvislý text, sekce Šablony, design tokeny, Geist |
+| V10   | **aktivní / koncept** | Fork V9: nový editor zprávy podle dohod s Topáskem (TASK-3520, TASK-3136): celá zpráva je jedno editovatelné pole s bloky, výběr a šipky napříč sekcemi, sekce nejde smazat, Uložit + štítek Uloženo, stavové ikony úprav v hoveru, štítky Dodiktovat / Doplnit a vkládání přes @, kebab sekce na mobilu |
 | V9    | **aktivní / koncept** | Fork V8: historie verzí ve vlastním okně (TASK-3283): na stránce návštěvy jen aktuální verze, starší verze v okně se seznamem a náhledem, „Kopírovat verzi N“ a „Obnovit jako aktuální“; sekční feedback (připomínka k sekci, nabídka po ruční úpravě) |
 | V8    | koncept | Fork V7: týmy a sdílení návštěv v týmu: přepínač prostoru nad „Nová návštěva“ (Moje návštěvy / týmy), návštěva patří tomu, pod kým vznikla, chip „V týmu …“ u konceptu, autor a tým v metadatech, kolegové vidí návštěvy týmu |
 | V7    | reference / testováno | Fork V6: zapracování 4 testů (TASK-2473) a připomínek z vývoje: verze jako kotva, skrývání sekcí, zastavení diktátu = provedení, caret provede i zapamatuje, ploché ⋯ menu, kódy jen s integrací, dialog „Nahrávat další návštěvu?", pojmenování z důvodu návštěvy |
@@ -25,7 +26,7 @@ Publikované náhledy (privátní odkazy, sdílení přes Share menu):
 V1 `A2ZvoxpDxUCmNtnZkYmsyM`, V2 `27zkAmbiStW4i5SZhNdc2Y`, V3 `XZiSetPMdByX4oLkYEQAqA`,
 V4 `J4tFfQgav3dft5tX3wbS7Z`, V5 `93z47HfuiE9shUPNJ58RV1`, V6 `Loy5jEKbwyUaa8aLaaZAU1`,
 V7 `QHkrhDS5bGZLh8LFLU6F16`, V7 dark `NNDNmGhSyZ85d2dbXUitGL`, V8 `PjwWHxnDNmSHSas9yPZrfZ`,
-V9 `3wzHVRxypXKwA8L2uf8gSN`, V9 dark `7AYAybi39vvqNwAq3WbEqs`
+V9 `3wzHVRxypXKwA8L2uf8gSN`, V9 dark `7AYAybi39vvqNwAq3WbEqs`, V10 `V10_ARTIFACT_ID`
 (`https://claude.ai/artifact/<id>`).
 
 ## Spuštění
@@ -36,7 +37,7 @@ se neinstaluje.
 ```sh
 pnpm install
 pnpm exec vite --config design/prototypes/navstevy/harness/vite.config.mjs
-# http://localhost:5199/?v=v9   (v1 … v9, výchozí v9)
+# http://localhost:5199/?v=v10   (v1 … v10, výchozí v10)
 ```
 
 ## Build do jednoho HTML
@@ -234,6 +235,37 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
 - Neřešeno (otevřené otázky pro produkt): přesun hotové návštěvy do jiného týmu (⋯ menu
   „Přesunout do…“), sdílené šablony a integrace per tým, hledání napříč prostory, správa členů,
   co se stane s rozpracovaným záznamem při přepnutí (prototyp záznam nezastaví, jen přepne seznam).
+
+### V10 (8. 12. 2026, nový editor zprávy; koncept k porovnání s PR 1181, netestováno)
+
+Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, iniciativa Nový editor zprávy).
+
+- **Jeden editor s bloky:** `.report-sections` je jediné `contentEditable` pole (`editorRef`), nadpisy
+  sekcí, karty feedbacku, kódy a skryté sekce jsou `contentEditable={false}`. Editovatelná jsou jen
+  těla `.section-body[data-sec-idx]`; `syncBodies` po každé změně porovná serializovaná těla s
+  výchozím stavem (`baseline`) a změněná pošle do `onDraftInput`. Klik rovnou edituje.
+- **Sekce nejde smazat, přidat ani přesunout:** `onEditorKeyDown` zachytí mazání, psaní, Enter, vložení
+  i vyjmutí přes víc sekcí (`deleteAcross`): smaže jen text, prázdná sekce dostane prázdný řádek.
+  Backspace na začátku sekce a Delete na konci jen přeskočí do sousední sekce, nadpis nesmaže.
+  Enter vkládá zalomení řádku (`insertLineBreak`), vložený text je vždy prostý.
+- **Navigace:** šipky jdou plynule přes sekce, Alt+↑/↓ skočí na začátek předchozí/další sekce,
+  Ctrl/Cmd+A označí celou zprávu napříč sekcemi a nic mimo ni. Escape zahodí neuložené úpravy.
+- **Bez toolbaru:** formátování jen v kontextové bublině po označení textu (v jedné sekci), přes víc
+  sekcí bublina nabídne jen Zobrazit zdroj.
+- **Hover sekce:** zvýraznění celé sekce a akce (připomínka, upravit hlasem, skrýt, kopírovat).
+  Na mobilu (≤ 768 px nebo bez hoveru) místo nich kebab `.sec-kebab` s akčním menu.
+- **Aplikované úpravy jako stavové ikony v hoveru:** `sectionMarks(history)` z historie verzí pozná
+  u každé sekce vygenerování AI a každou další změnu (ručně `UserPen`, hlasem `Mic` s pokynem,
+  obnovení `Undo2`). Verze nesou `editKind` (`manual` / `voice` / `restore`) a u hlasu `instruction`.
+  Trvalý odznak „AI“ u sekce zmizel.
+- **Úpravy hlasem** běží dál v panelu pokynu se štítkem sekce (`dictScope`).
+- **Ukládání:** při odchodu z editoru (`onEditorBlur`, focus mimo kartu) i kliknutím mimo kartu,
+  explicitní tlačítko Uložit u štítku „Neuložené úpravy“ s nápovědou „Esc zahodí“; po uložení
+  zelený štítek „Uloženo · verze N“ (`savedInfo`).
+- **Tokeny:** místo `[DOPLNIT]` dva štítky Dodiktovat (režim pokynu) a Doplnit (označí štítek, psaní
+  ho nahradí). Znak @ otevře nabídku `TOKEN_ITEMS` (Doplnit, Dnešní datum), šipky + Enter vloží.
+- Nezapracováno: text před a za zprávou (dohoda „nepotřebuje úpravy hlasem a presety“) prototyp
+  zatím nemá.
 
 ### V9 (4.–8. 12. 2026, historie verzí ve vlastním okně a sekční feedback; koncept, netestováno)
 
