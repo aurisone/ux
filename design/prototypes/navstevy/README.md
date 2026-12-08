@@ -17,7 +17,7 @@ Forky jsou záměr. Starší verze se nepřepisují, slouží jako reference a A
 | V4    | reference           | Explicitní „Přegenerovat zprávu", split-button export, integrace, kebaby, lékový agent, `[DOPLNIT]`                                            |
 | V5    | reference           | Fork V4: editační chat v bočním panelu                                                                                                         |
 | V6    | reference / testováno | Fork V4: režim vstupů (karta nad composerem), popelničky, jednotné tinty vstupů, e-mail a tisk ve splitu, editor jako souvislý text, sekce Šablony, design tokeny, Geist |
-| V9    | **aktivní / koncept** | Fork V8: historie verzí ve vlastním okně (TASK-3283): na stránce návštěvy jen aktuální verze, starší verze v okně se seznamem a náhledem, „Kopírovat verzi N“ a „Obnovit jako aktuální“ |
+| V9    | **aktivní / koncept** | Fork V8: historie verzí ve vlastním okně (TASK-3283): na stránce návštěvy jen aktuální verze, starší verze v okně se seznamem a náhledem, „Kopírovat verzi N“ a „Obnovit jako aktuální“; sekční feedback (připomínka k sekci, nabídka po ruční úpravě) |
 | V8    | koncept | Fork V7: týmy a sdílení návštěv v týmu: přepínač prostoru nad „Nová návštěva“ (Moje návštěvy / týmy), návštěva patří tomu, pod kým vznikla, chip „V týmu …“ u konceptu, autor a tým v metadatech, kolegové vidí návštěvy týmu |
 | V7    | reference / testováno | Fork V6: zapracování 4 testů (TASK-2473) a připomínek z vývoje: verze jako kotva, skrývání sekcí, zastavení diktátu = provedení, caret provede i zapamatuje, ploché ⋯ menu, kódy jen s integrací, dialog „Nahrávat další návštěvu?", pojmenování z důvodu návštěvy |
 
@@ -235,7 +235,7 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
   „Přesunout do…“), sdílené šablony a integrace per tým, hledání napříč prostory, správa členů,
   co se stane s rozpracovaným záznamem při přepnutí (prototyp záznam nezastaví, jen přepne seznam).
 
-### V9 (4. 12. 2026, historie verzí ve vlastním okně; koncept, netestováno)
+### V9 (4.–8. 12. 2026, historie verzí ve vlastním okně a sekční feedback; koncept, netestováno)
 
 - Problém z V7/V8 ([TASK-3283](https://app.notion.com/p/41eb730d8be48054a02ce5b1695a214b)): po
   rozbalení „Zobrazit starší verze“ byly všechny verze pod sebou a nebylo jasné, že „Kopírovat“ v
@@ -259,7 +259,18 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
   obnovením jako ikonou a „Kopírovat verzi N“ přes zbytek šířky. Escape okno zavře.
 - Výchozí motiv je světlý, ne podle systému; systémový a tmavý jdou zvolit v menu účtu,
   `?theme=dark` a build `--theme=dark` dál vynutí tmavý.
-- Všechny úpravy podle Ondřejovy zpětné vazby 4. 12. Otevřené: porovnání dvou verzí (rozdíly)
+- Sekční feedback (8. 12., iniciativa „Historie a sekční feedback – nová vizualizace“): u každé
+  sekce aktuální zprávy je v liště akcí (na hover) bublina „Připomínka k sekci“. Otevře pod sekcí
+  kartu „Co je v sekci … špatně?“ se štítky Formulace / Věcná chyba / Závažná chyba / Jiné (odpovídají
+  kategoriím cosmetic / factual / critical / other v Sections Feedback), nepovinným komentářem s
+  upozorněním na údaje pacienta a akcemi Zrušit / Odeslat připomínku (Odeslat až po výběru štítku).
+  Po odeslání zůstane u názvu sekce tlumený štítek s kategorií (komentář v tooltipu) a toast.
+- Po ruční úpravě sekce se pod ní nabídne řádek „Upravili jste tuto sekci. Co v ní bylo špatně?“ se
+  stejnými štítky; klik otevře kartu s předvybranou kategorií, křížek nabídku zavře. Dnes sekční
+  feedback vzniká právě u ručních úprav.
+- Připomínka patří k verzi zprávy (jako „Report version“ v Sections Feedback), takže je vidět i v
+  okně historie u dané verze a nová verze začíná bez štítků.
+- Všechny úpravy podle Ondřejovy zpětné vazby 4. a 8. 12. Otevřené: porovnání dvou verzí (rozdíly)
   prototyp neřeší.
 
 ## Kam dál

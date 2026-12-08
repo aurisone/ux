@@ -2289,8 +2289,13 @@ function formatText(text, start, end, kind) {
   return text.slice(0, ls) + next.join("\n") + text.slice(le);
 }
 
-function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true }) {
+function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true, onSectionFeedback }) {
   const [hideMenu, setHideMenu] = useState(null);
+  /* v9: sekční feedback (TASK-3283 navazující) */
+  const [fbOpen, setFbOpen] = useState(null);
+  const secFb = version.sectionFeedback || {};
+  const edited = version.editedTitles || [];
+  const fbIdx = typeof fbOpen === "number" ? fbOpen : fbOpen?.idx;
   const [codesOpen, setCodesOpen] = useState(false);
   const showCodes = codesEnabled || codesOpen;
   const live = isNewest && !!editable;
@@ -2461,7 +2466,25 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
                 AI <Sparkles size={12} />
               </span>
             )}
+            {secFb[s.title]?.sent && (
+              <Tip text={secFb[s.title].comment || tx("Připomínka odeslána týmu Aurisu")}>
+                <span className="secfb-badge">
+                  <MessageCircle size={12} />{" "}{SECFB_LABEL[secFb[s.title].category] || tx("Připomínka")}</span>
+              </Tip>
+            )}
             <span className="sec-actions">
+              {isNewest && onSectionFeedback && !secFb[s.title]?.sent && (
+                <Tip text={tx("Připomínka k sekci")}>
+                  <button
+                    className="sec-mic sec-hide"
+                    onClick={() => setFbOpen(fbIdx === idx ? null : idx)}
+                    aria-label={tx("Připomínka k sekci {0}", s.title)}
+                    aria-expanded={fbIdx === idx}
+                  >
+                    <MessageCircle size={14} />
+                  </button>
+                </Tip>
+              )}
               {isNewest && onSectionDictate && (
                 <Tip text={tx("Upravit {0} hlasem", s.title)}>
                   <button
@@ -2536,6 +2559,31 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
             />
           </p>
 
+          {isNewest && onSectionFeedback && !secFb[s.title]?.sent && fbIdx !== idx &&
+            edited.includes(s.title) && !secFb[s.title]?.dismissed && (
+              <div className="secfb-nudge">
+                <span>{tx("Upravili jste tuto sekci. Co v ní bylo špatně?")}</span>
+                {SECFB_CATS.map((c) => (
+                  <button key={c.id} className="secfb-chip" onClick={() => setFbOpen({ idx, category: c.id })}>{c.label}</button>
+                ))}
+                <button className="secfb-x" aria-label={tx("Nehlásit")} onClick={() => onSectionFeedback(s.title, { dismissed: true })}>
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+          {isNewest && onSectionFeedback && fbIdx === idx && (
+            <SectionFeedbackCard
+              key={`${idx}-${fbOpen?.category || ""}`}
+              title={s.title}
+              initialCategory={fbOpen?.category}
+              onCancel={() => setFbOpen(null)}
+              onSend={(fb) => {
+                setFbOpen(null);
+                onSectionFeedback(s.title, { ...fb, sent: true });
+              }}
+            />
+          )}
+
           {isNewest && s.title.startsWith(tx("Závěr")) && (showCodes ? (
             <CodePicker
               label={tx("Navrhované diagnózy (MKN-10):")}
@@ -2552,6 +2600,49 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
       ))}
       </div>
 
+    </div>
+  );
+}
+
+/* v9: sekční feedback. Kategorie odpovídají Sections Feedback v produkci (cosmetic / factual / critical / other). */
+const SECFB_CATS = [
+  { id: "cosmetic", label: tx("Formulace") },
+  { id: "factual", label: tx("Věcná chyba") },
+  { id: "critical", label: tx("Závažná chyba") },
+  { id: "other", label: tx("Jiné") },
+];
+const SECFB_LABEL = Object.fromEntries(SECFB_CATS.map((c) => [c.id, c.label]));
+
+function SectionFeedbackCard({ title, initialCategory, onCancel, onSend }) {
+  const [category, setCategory] = useState(initialCategory || null);
+  const [comment, setComment] = useState("");
+  return (
+    <div className="secfb-card" role="group" aria-label={tx("Připomínka k sekci {0}", title)}>
+      <div className="secfb-title">{tx("Co je v sekci {0} špatně?", title)}</div>
+      <div className="secfb-chips" role="radiogroup">
+        {SECFB_CATS.map((c) => (
+          <button
+            key={c.id}
+            role="radio"
+            aria-checked={category === c.id}
+            className={`secfb-chip ${category === c.id ? "secfb-chip--on" : ""}`}
+            onClick={() => setCategory(c.id)}
+          >
+            {category === c.id && <Check size={13} />} {c.label}
+          </button>
+        ))}
+      </div>
+      <textarea
+        className="feedback-text"
+        rows={2}
+        placeholder={tx("Popište, co bylo špatně (nepovinné). Neuvádějte údaje pacienta.")}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+      />
+      <div className="modal-actions secfb-actions">
+        <button className="btn-outline" onClick={onCancel}>{tx("Zrušit")}</button>
+        <button className="btn-dark" disabled={!category} onClick={() => onSend({ category, comment })}>{tx("Odeslat připomínku")}</button>
+      </div>
     </div>
   );
 }
@@ -3189,6 +3280,17 @@ export default function AurisPrototype() {
     if (!visit) return;
     setHistoryOpen((h) => ({ ...h, [visit.id]: true }));
   };
+  /* v9: sekční feedback se ukládá k verzi zprávy (jako Sections Feedback: sekce + verze) */
+  const setSectionFeedback = (versionId, title, fb) => {
+    if (!visit) return;
+    patchVisit(visit.id, (v) => ({
+      ...v,
+      versions: v.versions.map((ver) =>
+        ver.id === versionId ? { ...ver, sectionFeedback: { ...(ver.sectionFeedback || {}), [title]: fb } } : ver
+      ),
+    }));
+    if (fb.sent) setToast(tx("Děkujeme, připomínku k sekci {0} jsme předali týmu", title));
+  };
   /* v9: obnovení starší verze = nová verze nahoře, nic se nepřepisuje ani nemaže */
   const restoreVersion = (ver) => {
     if (!visit) return;
@@ -3606,6 +3708,7 @@ export default function AurisPrototype() {
           createdAt: nowLabel(),
           inputsMeta: inputsMetaOf(v.inputs),
           sections: d.sections.map((sec) => ({ ...sec })),
+          editedTitles: d.sections.filter((sec, i) => sec.body !== v0.sections[i].body).map((sec) => sec.title),
           feedback: { rating: 0, comment: "", sent: false },
         },
         ...v.versions,
@@ -5262,6 +5365,7 @@ export default function AurisPrototype() {
                     <ReportCard
                       key={visit.versions[0].id}
                       version={visit.versions[0]}
+                      onSectionFeedback={(title, fb) => setSectionFeedback(visit.versions[0].id, title, fb)}
                       onManageTemplates={openTemplates}
                       isNewest
                       editable
@@ -6499,6 +6603,20 @@ textarea,input{font-family:inherit;color-scheme:light}
 .section-hidden-note{flex:1}
 .link-btn{border:none;background:none;padding:0;color:var(--color-text);font-size:var(--fs-caption);font-weight:var(--fw-strong);text-decoration:underline;cursor:pointer}
 .sec-hide-wrap{position:relative;display:inline-flex}
+.secfb-badge{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted);background:var(--color-subtle);border-radius:var(--r-sm);padding:1px 7px}
+.secfb-nudge{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:var(--fs-label);font-weight:var(--fw-label);color:var(--color-muted)}
+.secfb-nudge > span{margin-right:4px}
+.secfb-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--color-line);border-radius:var(--r-sm);background:var(--color-panel);color:var(--color-text);padding:4px 10px;font-size:var(--fs-caption);font-weight:var(--fw-caption);cursor:pointer;transition:background var(--ease),border-color var(--ease)}
+.secfb-chip:hover{background:var(--color-subtle)}
+.secfb-chip--on{background:var(--color-action);border-color:var(--color-action)}
+.secfb-x{display:inline-flex;border:none;background:none;color:var(--color-muted);padding:4px;border-radius:50%;cursor:pointer}
+.secfb-x:hover{background:var(--color-subtle);color:var(--color-text)}
+.secfb-card{margin-top:10px;background:var(--color-subtle);border-radius:var(--r-lg);padding:14px 16px}
+.secfb-title{font-size:var(--fs-strong);font-weight:var(--fw-strong);margin-bottom:10px}
+.secfb-chips{display:flex;flex-wrap:wrap;gap:6px}
+.secfb-card .feedback-text{margin-top:10px}
+.secfb-actions{margin-top:10px}
+.secfb-actions .btn-dark:disabled{opacity:.45;cursor:not-allowed}
 .sec-hide{background:var(--color-subtle)}
 .sec-hide:hover{background:var(--color-line)}
 .sec-hide-pop{top:calc(100% + 6px);right:0;left:auto;min-width:290px}
