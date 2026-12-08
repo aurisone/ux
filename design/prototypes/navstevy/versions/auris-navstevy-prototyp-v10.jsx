@@ -7200,6 +7200,7 @@ textarea,input{font-family:inherit;color-scheme:light}
   .annot-dock{display:none}
   .annot-secbtn{opacity:1}
 }
+@media (hover: none){.annot-secbtn{opacity:1}}
 .fmt-bubble{position:fixed;z-index:70;transform:translate(-50%,-100%);display:flex;align-items:center;gap:2px;background:var(--color-text);border-radius:var(--r-md);padding:4px;box-shadow:var(--shadow-pop)}
 .fmt-bubble-btn{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r-sm);border:none;background:transparent;color:var(--color-panel);cursor:pointer;transition:background var(--ease)}
 .fmt-bubble-btn:hover{background:var(--color-on-inverse-hover)}

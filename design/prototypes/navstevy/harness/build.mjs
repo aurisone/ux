@@ -48,6 +48,7 @@ const html = `<!doctype html>
 <html lang="cs">
 <head>
 <meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Auris Návštěvy ${version.toUpperCase()}${dark ? " dark" : ""}</title>
 <style>:root{color-scheme:${dark ? "dark" : "light dark"}}html,body,#root{height:100%;margin:0}body{background:${dark ? "#141B29" : "#FAF7F4"};color:${dark ? "#E7ECF6" : "#394E71"}}${dark ? "" : "@media (prefers-color-scheme: dark){body{background:#141B29;color:#E7ECF6}}"}
 ${fontsCss}</style>
