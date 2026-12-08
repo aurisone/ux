@@ -682,5 +682,10 @@ export const EN = {
   "Zatím žádné připomínky. Označte text ve zprávě, nebo u sekce zvolte Připomínka k celé sekci.": "No comments yet. Select text in the report, or choose Comment on the whole section.",
   "Upravujete zprávu": "Editing the report",
   "Neuloženo": "Unsaved",
-  "Kliknutím mimo zprávu se změny uloží, Esc je zahodí": "Click outside the report to save, Esc discards"
+  "Kliknutím mimo zprávu se změny uloží, Esc je zahodí": "Click outside the report to save, Esc discards",
+  "Připomínky: {0}": "Comments: {0}",
+  "Skrýt změny": "Hide changes",
+  "Změny oproti verzi {0}": "Changes since version {0}",
+  "upraveno v této verzi": "edited in this version",
+  "Zobrazené změny oproti verzi {0}. Připomínky přidáte po skrytí změn.": "Showing changes since version {0}. Hide changes to add comments."
 };

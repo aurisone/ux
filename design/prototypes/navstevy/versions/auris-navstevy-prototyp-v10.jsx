@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import {
-  Mic, Search, Plus, X, Users, User, ChevronsUpDown, MoreVertical, MoreHorizontal, Copy, Check, Star, ChevronDown, ChevronRight, HelpCircle, Mail, Pencil, Trash2, StickyNote, FileImage, Sparkles, FileText, Download, Play, Pause, Stethoscope, ShieldCheck, ClipboardCheck, CalendarClock, Repeat, UserPlus, MessageCircle, Syringe, LayoutTemplate, Plug, KeyRound, Paperclip, ChevronLeft, ChevronUp, History, Menu, Camera, ClipboardList, ArrowUp, Square, ArrowDown, List, ListOrdered, Link, Eye, Loader2, TextCursor, Printer, UserPen, Bold, Italic, HeartPulse, FileAudio, Folder, CheckSquare, EyeOff, Undo2, ArrowLeft
+  Mic, Search, Plus, X, Users, User, ChevronsUpDown, MoreVertical, MoreHorizontal, Copy, Check, Star, ChevronDown, ChevronRight, HelpCircle, Mail, Pencil, Trash2, StickyNote, FileImage, Sparkles, FileText, Download, Play, Pause, Stethoscope, ShieldCheck, ArrowLeftRight, ClipboardCheck, CalendarClock, Repeat, UserPlus, MessageCircle, Syringe, LayoutTemplate, Plug, KeyRound, Paperclip, ChevronLeft, ChevronUp, History, Menu, Camera, ClipboardList, ArrowUp, Square, ArrowDown, List, ListOrdered, Link, Eye, Loader2, TextCursor, Printer, UserPen, Bold, Italic, HeartPulse, FileAudio, Folder, CheckSquare, EyeOff, Undo2, ArrowLeft
 } from "lucide-react";
 import { EN } from "./auris-navstevy-prototyp-v10.en.js";
 
@@ -2969,6 +2969,40 @@ const plainBody = (body) =>
     .replace(/\*\*([^*\n]+)\*\*/g, "$1")
     .replace(/\*([^*\n]+)\*/g, "$1");
 
+/* v10: rozdíl dvou textů po slovech (LCS) pro zobrazení změn v okně připomínek */
+const wordDiff = (a, b) => {
+  const A = a.split(/(\s+)/).filter((t) => t !== "");
+  const B = b.split(/(\s+)/).filter((t) => t !== "");
+  const n = A.length;
+  const m = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = [];
+  const push = (kind, t) => {
+    const last = out[out.length - 1];
+    if (last && last.kind === kind) last.text += t;
+    else out.push({ kind, text: t });
+  };
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) {
+      push("same", A[i]);
+      i++;
+      j++;
+    } else if (L[i + 1][j] >= L[i][j + 1]) push("del", A[i++]);
+    else push("ins", B[j++]);
+  }
+  while (i < n) push("del", A[i++]);
+  while (j < m) push("ins", B[j++]);
+  return out;
+};
+function DiffBody({ before, after }) {
+  return wordDiff(before, after).map((p, k) =>
+    p.kind === "same" ? <span key={k}>{p.text}</span> : p.kind === "del" ? <del key={k} className="annot-del">{p.text}</del> : <ins key={k} className="annot-ins">{p.text}</ins>
+  );
+}
+
 function AnnotBody({ text, notes, activeId, draft, onPick }) {
   const ranges = notes.filter((n) => n.start != null).map((n) => ({ s: n.start, e: n.end, id: n.id, cat: n.category }));
   if (draft && draft.start != null) ranges.push({ s: draft.start, e: draft.end, id: "__draft" });
@@ -3045,9 +3079,19 @@ function AnnotDraftCard({ draft, setDraft, onSave, onCancel }) {
 /* režim anotací: přes celou obrazovku jako okno historie; zpráva vlevo jen ke čtení, připomínky vpravo.
    Označený text → bublina „Přidat připomínku“ → štítek typu chyby + popis. Víc připomínek na sekci. */
 function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, onSave, onDelete }) {
-  const ver = visit.versions[0];
+  /* v10 (Ondřej 8. 12.): vlevo seznam verzí jako v historii, připomínky jdou dávat ke každé verzi,
+     přepínač ukáže změny oproti předchozí verzi. Možná se později sloučí s oknem historie. */
+  const versions = visit.versions;
+  const [selId, setSelId] = useState(versions[0].id);
+  const selIdx = Math.max(0, versions.findIndex((v) => v.id === selId));
+  const ver = versions[selIdx];
+  const prev = versions[selIdx + 1] || null;
+  const [showDiff, setShowDiff] = useState(false);
   const notes = ver.annotations || [];
   const sections = ver.sections.filter((s) => !hiddenTitles.includes(s.title));
+  const prevBody = (title) => plainBody(prev?.sections.find((x) => x.title === title)?.body || "");
+  const changedTitles = prev ? sections.filter((s) => plainBody(s.body) !== prevBody(s.title)).map((s) => s.title) : [];
+  const diffOn = showDiff && !!prev;
   const [draft, setDraft] = useState(() =>
     initialSection ? { section: initialSection, start: null, end: null, quote: null, category: null, comment: "" } : null
   );
@@ -3067,7 +3111,15 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, draft, bubble]);
   const elOf = (n) => (n && (n.nodeType === 3 ? n.parentElement : n))?.closest?.(".annot-body");
+  const pickVersion = (id) => {
+    setSelId(id);
+    setDraft(null);
+    setBubble(null);
+    setEditId(null);
+    setActiveId(null);
+  };
   const onPointerUp = () => {
+    if (diffOn) return;
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || sel.isCollapsed) {
       setBubble(null);
@@ -3095,7 +3147,7 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
     window.getSelection()?.removeAllRanges();
   };
   const save = () => {
-    const id = onSave(draft);
+    const id = onSave(ver.id, draft);
     setActiveId(id);
     setDraft(null);
     setEditId(null);
@@ -3119,6 +3171,38 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
         aria-labelledby="annot-window-title"
         onClick={(e) => e.stopPropagation()}
       >
+        <aside className="listpanel hist-panel annot-versions" aria-label={tx("Verze zprávy")}>
+          <div className="group-label">{tx("Verze zprávy")}</div>
+          <nav className="hist-list">
+            {versions.map((v, i) => {
+              const cnt = (v.annotations || []).length;
+              return (
+                <button
+                  key={v.id}
+                  className={`visit-item ${v.id === ver.id ? "visit-item--active" : ""}`}
+                  aria-current={v.id === ver.id ? "true" : undefined}
+                  onClick={() => pickVersion(v.id)}
+                >
+                  <span className="visit-col">
+                    <span className="visit-name">
+                      {tx("Verze {0}", v.number)}
+                      {i === 0 && <span className="visit-reason"> · {tx("aktuální")}</span>}
+                    </span>
+                    <span className="visit-meta">
+                      <span className="visit-time">{v.createdAt}</span>
+                      <span className="visit-meta-dot">·</span>
+                      <span>{v.origin === "AI" ? tx("Vygenerováno AI") : tx("Upraveno lékařem")}</span>
+                    </span>
+                  </span>
+                  {cnt > 0 && (
+                    <span className="annot-vcount" aria-label={tx("Připomínky: {0}", cnt)}>
+                      <MessageCircle size={12} />{cnt}</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
         <div className="hist-main annot-main">
           <div className="hist-preview annot-preview" onMouseUp={onPointerUp} onTouchEnd={() => setTimeout(onPointerUp, 0)}>
             <div className="report-card annot-doc" ref={docRef}>
@@ -3131,6 +3215,20 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
                     <span>{tx("Verze {0}", ver.number)}</span>
                     <span className="report-sub-dot">·</span>
                     <span>{ver.createdAt}</span>
+                    {prev && (
+                      <button
+                        className={`meta-chip annot-diff-toggle ${diffOn ? "annot-diff-toggle--on" : ""}`}
+                        aria-pressed={diffOn}
+                        onClick={() => {
+                          setShowDiff((d) => !d);
+                          setBubble(null);
+                        }}
+                      >
+                        <ArrowLeftRight size={13} />{" "}
+                        {diffOn ? tx("Skrýt změny") : tx("Změny oproti verzi {0}", prev.number)}
+                        {!diffOn && changedTitles.length > 0 && <span className="meta-chip-count">{changedTitles.length}</span>}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -3138,6 +3236,7 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
                 <div className="section annot-section" key={s.title}>
                   <div className="section-head">
                     <span className="section-title">{s.title}</span>
+                    {changedTitles.includes(s.title) && <span className="annot-changed">{tx("upraveno v této verzi")}</span>}
                     <button
                       className="annot-secbtn"
                       onClick={() => {
@@ -3147,6 +3246,11 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
                     >
                       <Plus size={12} />{" "}{tx("Připomínka k celé sekci")}</button>
                   </div>
+                  {diffOn ? (
+                    <p className="section-body annot-diffbody">
+                      <DiffBody before={prevBody(s.title)} after={plainBody(s.body)} />
+                    </p>
+                  ) : (
                   <p className="section-body annot-body" data-title={s.title}>
                     <AnnotBody
                       text={plainBody(s.body)}
@@ -3156,6 +3260,7 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
                       onPick={pick}
                     />
                   </p>
+                  )}
                 </div>
               ))}
             </div>
@@ -3171,7 +3276,14 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
           )}
           {!draft && !bubble && (
             <div className="hist-dock annot-dock" role="note">
-              <TextCursor size={15} />{" "}{tx("Označte ve zprávě text a přidejte k němu připomínku")}</div>
+              {diffOn ? (
+                <>
+                  <ArrowLeftRight size={15} />{" "}{tx("Zobrazené změny oproti verzi {0}. Připomínky přidáte po skrytí změn.", prev.number)}</>
+              ) : (
+                <>
+                  <TextCursor size={15} />{" "}{tx("Označte ve zprávě text a přidejte k němu připomínku")}</>
+              )}
+            </div>
           )}
         </div>
         <aside className="annot-panel" aria-label={tx("Připomínky ke zprávě")}>
@@ -3222,7 +3334,7 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
                         aria-label={tx("Smazat připomínku")}
                         onClick={(e) => {
                           e.stopPropagation();
-                          onDelete(n.id);
+                          onDelete(ver.id, n.id);
                         }}
                       >
                         <Trash2 size={13} />
@@ -3885,13 +3997,13 @@ export default function AurisPrototype() {
   };
   /* v10: připomínky (anotace) se ukládají k verzi zprávy; každá = jeden řádek Sections Feedback + citace */
   const [annotOpen, setAnnotOpen] = useState(null);
-  const saveAnnotation = (note) => {
+  const saveAnnotation = (versionId, note) => {
     if (!visit) return null;
     const id = note.id || uid();
     patchVisit(visit.id, (v) => ({
       ...v,
-      versions: v.versions.map((ver, i) => {
-        if (i !== 0) return ver;
+      versions: v.versions.map((ver) => {
+        if (ver.id !== versionId) return ver;
         const list = ver.annotations || [];
         const next = note.id
           ? list.map((n) => (n.id === note.id ? { ...note } : n))
@@ -3901,11 +4013,11 @@ export default function AurisPrototype() {
     }));
     return id;
   };
-  const deleteAnnotation = (id) => {
+  const deleteAnnotation = (versionId, id) => {
     if (!visit) return;
     patchVisit(visit.id, (v) => ({
       ...v,
-      versions: v.versions.map((ver, i) => (i === 0 ? { ...ver, annotations: (ver.annotations || []).filter((n) => n.id !== id) } : ver)),
+      versions: v.versions.map((ver) => (ver.id === versionId ? { ...ver, annotations: (ver.annotations || []).filter((n) => n.id !== id) } : ver)),
     }));
   };
   /* v9: obnovení starší verze = nová verze nahoře, nic se nepřepisuje ani nemaže */
@@ -7028,7 +7140,15 @@ textarea,input{font-family:inherit;color-scheme:light}
   .section-head .sec-actions,.sec-marks{display:none}
 }
 /* v10: režim anotací (sekční feedback) */
-.annot-window{padding:0}
+.annot-window{padding:0 0 0 14px}
+.annot-versions .visit-item{display:flex;align-items:center;gap:8px}
+.annot-vcount{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);color:var(--color-muted)}
+.annot-diff-toggle{margin-left:8px}
+.annot-diff-toggle--on{background:var(--color-action);border-color:var(--color-action)}
+.annot-changed{font-size:var(--fs-overline);font-weight:var(--fw-overline);color:var(--color-muted);background:var(--color-subtle);border-radius:var(--r-xs);padding:1px 7px}
+.annot-diffbody{white-space:pre-wrap}
+.annot-ins{background:var(--color-success-tint);color:inherit;text-decoration:none;border-radius:2px}
+.annot-del{background:var(--color-destructive-tint);color:var(--color-destructive);border-radius:2px}
 .annot-main{flex:1;min-width:0}
 .annot-preview{padding:28px 30px 110px}
 .annot-doc{margin:0 auto;width:min(820px,100%)}
@@ -7074,7 +7194,7 @@ textarea,input{font-family:inherit;color-scheme:light}
 .annot-actions .btn-dark:disabled{opacity:.45;cursor:not-allowed}
 .annot-empty{padding:18px 6px;font-size:var(--fs-caption);color:var(--color-muted)}
 @media (max-width: 768px){
-  .annot-window{flex-direction:column}
+  .annot-window{flex-direction:column;padding:0}
   .annot-preview{padding:16px 14px 24px}
   .annot-panel{width:auto;max-height:46vh;border-left:none;border-top:1px solid var(--color-line)}
   .annot-dock{display:none}
