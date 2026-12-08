@@ -2384,13 +2384,8 @@ function sectionMarks(history) {
   return out;
 }
 
-function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true, onSectionFeedback, onSaveDraft, savedNote, history = [] }) {
+function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true, onOpenAnnotations, annotCount = 0, onSaveDraft, saved, history = [] }) {
   const [hideMenu, setHideMenu] = useState(null);
-  /* v9: sekční feedback (TASK-3283 navazující) */
-  const [fbOpen, setFbOpen] = useState(null);
-  const secFb = version.sectionFeedback || {};
-  const edited = version.editedTitles || [];
-  const fbIdx = typeof fbOpen === "number" ? fbOpen : fbOpen?.idx;
   const [codesOpen, setCodesOpen] = useState(false);
   const showCodes = codesEnabled || codesOpen;
   const live = isNewest && !!editable;
@@ -2673,7 +2668,7 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
             <OriginBadge origin={version.origin} />
             <span className="report-sub-dot">·</span>
             <span>{version.createdAt}</span>
-            {(onToggleList || (isNewest && onOpenHistory && historyCount > 0)) && (
+            {(onToggleList || (isNewest && onOpenHistory && historyCount > 0) || (isNewest && onOpenAnnotations)) && (
               <span className="report-chips">
                 {onToggleList && (
                   <InputsCountChip
@@ -2684,6 +2679,12 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
                 )}
                 {isNewest && onOpenHistory && historyCount > 0 && (
                   <HistoryChip count={historyCount + 1} onClick={onOpenHistory} />
+                )}
+                {isNewest && onOpenAnnotations && (
+                  <button className="meta-chip" onClick={() => onOpenAnnotations(null)} aria-haspopup="dialog">
+                    <MessageCircle size={13} />{" "}{tx("Připomínky")}
+                    {annotCount > 0 && <span className="meta-chip-count">{annotCount}</span>}
+                  </button>
                 )}
               </span>
             )}
@@ -2698,11 +2699,10 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
                 <span className="save-hint">{tx("Esc zahodí")}</span>
               </span>
             )}
-            {live && !draftDirty && savedNote && (
+            {live && !draftDirty && saved && (
               <span className="save-state">
                 <span className="saved-badge">
                   <Check size={12} />{" "}{tx("Uloženo")}</span>
-                <span className="save-hint">{savedNote}</span>
               </span>
             )}
           </div>
@@ -2805,12 +2805,6 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
         <div className={`section ${live ? "section--editable" : ""}`} key={s.title}>
           <div className="section-head" contentEditable={false}>
             <span className="section-title">{s.title}</span>
-            {secFb[s.title]?.sent && (
-              <Tip text={secFb[s.title].comment || tx("Připomínka odeslána týmu Aurisu")}>
-                <span className="secfb-badge">
-                  <MessageCircle size={12} />{" "}{SECFB_LABEL[secFb[s.title].category] || tx("Připomínka")}</span>
-              </Tip>
-            )}
             {/* v10: aplikované úpravy jako stavové ikony, schované v hoveru (sync 2. 11.) */}
             <span className="sec-marks">
               {(marks[s.title] || []).map((m, mi) => (
@@ -2848,8 +2842,8 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
                         }}
                       >
                         <Copy size={14} />{" "}{tx("Kopírovat sekci")}</button>
-                      {onSectionFeedback && !secFb[s.title]?.sent && (
-                        <button className="popover-item" onClick={() => { setKebab(null); setFbOpen(idx); }}>
+                      {onOpenAnnotations && (
+                        <button className="popover-item" onClick={() => { setKebab(null); onOpenAnnotations(s.title); }}>
                           <MessageCircle size={14} />{" "}{tx("Připomínka k sekci")}</button>
                       )}
                       {onHideSection && (
@@ -2877,13 +2871,12 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
               </span>
             )}
             <span className="sec-actions">
-              {isNewest && onSectionFeedback && !secFb[s.title]?.sent && (
+              {isNewest && onOpenAnnotations && (
                 <Tip text={tx("Připomínka k sekci")}>
                   <button
                     className="sec-mic sec-hide"
-                    onClick={() => setFbOpen(fbIdx === idx ? null : idx)}
+                    onClick={() => onOpenAnnotations(s.title)}
                     aria-label={tx("Připomínka k sekci {0}", s.title)}
-                    aria-expanded={fbIdx === idx}
                   >
                     <MessageCircle size={14} />
                   </button>
@@ -2943,33 +2936,6 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
             />
           </p>
 
-          {isNewest && onSectionFeedback && !secFb[s.title]?.sent && fbIdx !== idx &&
-            edited.includes(s.title) && !secFb[s.title]?.dismissed && (
-              <div className="secfb-nudge" contentEditable={false}>
-                <span>{tx("Upravili jste tuto sekci. Co v ní bylo špatně?")}</span>
-                {SECFB_CATS.map((c) => (
-                  <button key={c.id} className="secfb-chip" onClick={() => setFbOpen({ idx, category: c.id })}>{c.label}</button>
-                ))}
-                <button className="secfb-x" aria-label={tx("Nehlásit")} onClick={() => onSectionFeedback(s.title, { dismissed: true })}>
-                  <X size={14} />
-                </button>
-              </div>
-            )}
-          {isNewest && onSectionFeedback && fbIdx === idx && (
-            <div contentEditable={false}>
-            <SectionFeedbackCard
-              key={`${idx}-${fbOpen?.category || ""}`}
-              title={s.title}
-              initialCategory={fbOpen?.category}
-              onCancel={() => setFbOpen(null)}
-              onSend={(fb) => {
-                setFbOpen(null);
-                onSectionFeedback(s.title, { ...fb, sent: true });
-              }}
-            />
-            </div>
-          )}
-
           {isNewest && s.title.startsWith(tx("Závěr")) && (showCodes ? (
             <div contentEditable={false}>
             <CodePicker
@@ -2992,7 +2958,8 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
   );
 }
 
-/* v9: sekční feedback. Kategorie odpovídají Sections Feedback v produkci (cosmetic / factual / critical / other). */
+/* v10: sekční feedback jako režim anotací (TASK-3519, Ondřej 8. 12.). Kategorie odpovídají Sections
+   Feedback v produkci (cosmetic / factual / critical / other), aby byl režim zpětně kompatibilní. */
 const SECFB_CATS = [
   { id: "cosmetic", label: tx("Formulace") },
   { id: "factual", label: tx("Věcná chyba") },
@@ -3000,36 +2967,283 @@ const SECFB_CATS = [
   { id: "other", label: tx("Jiné") },
 ];
 const SECFB_LABEL = Object.fromEntries(SECFB_CATS.map((c) => [c.id, c.label]));
+const plainBody = (body) =>
+  stripDrug(body)
+    .replace(/\[DOPLNIT\]/g, tx("[doplnit]"))
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/\*([^*\n]+)\*/g, "$1");
 
-function SectionFeedbackCard({ title, initialCategory, onCancel, onSend }) {
-  const [category, setCategory] = useState(initialCategory || null);
-  const [comment, setComment] = useState("");
+function AnnotBody({ text, notes, activeId, draft, onPick }) {
+  const ranges = notes.filter((n) => n.start != null).map((n) => ({ s: n.start, e: n.end, id: n.id, cat: n.category }));
+  if (draft && draft.start != null) ranges.push({ s: draft.start, e: draft.end, id: "__draft" });
+  const pts = new Set([0, text.length]);
+  ranges.forEach((r) => {
+    pts.add(Math.max(0, Math.min(text.length, r.s)));
+    pts.add(Math.max(0, Math.min(text.length, r.e)));
+  });
+  const arr = [...pts].sort((a, b) => a - b);
+  return arr.slice(0, -1).map((a, i) => {
+    const b = arr[i + 1];
+    const seg = text.slice(a, b);
+    const cov = ranges.filter((r) => r.s <= a && r.e >= b);
+    if (!cov.length) return <React.Fragment key={i}>{seg}</React.Fragment>;
+    const top = cov.find((r) => r.id === "__draft") || cov.find((r) => r.id === activeId) || cov[0];
+    return (
+      <mark
+        key={i}
+        className={`annot-mark annot-mark--${top.cat || "draft"} ${top.id === activeId ? "annot-mark--active" : ""} ${top.id === "__draft" ? "annot-mark--draft" : ""}`}
+        data-annot={top.id}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (top.id !== "__draft") onPick(top.id);
+        }}
+      >
+        {seg}
+      </mark>
+    );
+  });
+}
+
+function AnnotDraftCard({ draft, setDraft, onSave, onCancel }) {
   return (
-    <div className="secfb-card" role="group" aria-label={tx("Připomínka k sekci {0}", title)}>
-      <div className="secfb-title">{tx("Co je v sekci {0} špatně?", title)}</div>
-      <div className="secfb-chips" role="radiogroup">
+    <div className="annot-card annot-card--draft" role="group" aria-label={tx("Nová připomínka")}>
+      <div className="annot-card-head">
+        <span className="annot-sec">{draft.section}</span>
+        <span className="annot-card-what">{draft.quote ? tx("k označenému textu") : tx("k celé sekci")}</span>
+      </div>
+      {draft.quote && <blockquote className="annot-quote">{draft.quote}</blockquote>}
+      <div className="annot-cats" role="radiogroup" aria-label={tx("Typ chyby")}>
         {SECFB_CATS.map((c) => (
           <button
             key={c.id}
             role="radio"
-            aria-checked={category === c.id}
-            className={`secfb-chip ${category === c.id ? "secfb-chip--on" : ""}`}
-            onClick={() => setCategory(c.id)}
+            aria-checked={draft.category === c.id}
+            className={`annot-cat annot-cat--${c.id} ${draft.category === c.id ? "annot-cat--on" : ""}`}
+            onClick={() => setDraft({ ...draft, category: c.id })}
           >
-            {category === c.id && <Check size={13} />} {c.label}
+            {draft.category === c.id && <Check size={13} />} {c.label}
           </button>
         ))}
       </div>
       <textarea
-        className="feedback-text"
-        rows={2}
-        placeholder={tx("Popište, co bylo špatně (nepovinné). Neuvádějte údaje pacienta.")}
-        value={comment}
-        onChange={(e) => setComment(e.target.value)}
+        className="feedback-text annot-text"
+        rows={3}
+        autoFocus
+        placeholder={tx("Popište vlastními slovy, co je špatně. Neuvádějte údaje pacienta.")}
+        value={draft.comment}
+        onChange={(e) => setDraft({ ...draft, comment: e.target.value })}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && draft.category) onSave();
+        }}
       />
-      <div className="modal-actions secfb-actions">
+      <div className="annot-actions">
         <button className="btn-outline" onClick={onCancel}>{tx("Zrušit")}</button>
-        <button className="btn-dark" disabled={!category} onClick={() => onSend({ category, comment })}>{tx("Odeslat připomínku")}</button>
+        <button className="btn-dark" disabled={!draft.category} onClick={onSave}>
+          {draft.id ? tx("Uložit změny") : tx("Přidat připomínku")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* režim anotací: přes celou obrazovku jako okno historie; zpráva vlevo jen ke čtení, připomínky vpravo.
+   Označený text → bublina „Přidat připomínku“ → štítek typu chyby + popis. Víc připomínek na sekci. */
+function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, onSave, onDelete }) {
+  const ver = visit.versions[0];
+  const notes = ver.annotations || [];
+  const sections = ver.sections.filter((s) => !hiddenTitles.includes(s.title));
+  const [draft, setDraft] = useState(() =>
+    initialSection ? { section: initialSection, start: null, end: null, quote: null, category: null, comment: "" } : null
+  );
+  const [bubble, setBubble] = useState(null);
+  const [activeId, setActiveId] = useState(null);
+  const [editId, setEditId] = useState(null);
+  const listRef = useRef(null);
+  const docRef = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      if (bubble) setBubble(null);
+      else if (draft) setDraft(null);
+      else onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, draft, bubble]);
+  const elOf = (n) => (n && (n.nodeType === 3 ? n.parentElement : n))?.closest?.(".annot-body");
+  const onPointerUp = () => {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) {
+      setBubble(null);
+      return;
+    }
+    const r = sel.getRangeAt(0);
+    const el = elOf(r.startContainer);
+    if (!el || el !== elOf(r.endContainer)) {
+      setBubble(null);
+      return;
+    }
+    const quote = r.toString();
+    if (!quote.trim()) return;
+    const pre = document.createRange();
+    pre.selectNodeContents(el);
+    pre.setEnd(r.startContainer, r.startOffset);
+    const start = pre.toString().length;
+    const rect = r.getBoundingClientRect();
+    setBubble({ x: rect.left + rect.width / 2, y: rect.top - 8, section: el.dataset.title, start, end: start + quote.length, quote: quote.trim() });
+  };
+  const startDraft = () => {
+    setDraft({ ...bubble, category: null, comment: "" });
+    setEditId(null);
+    setBubble(null);
+    window.getSelection()?.removeAllRanges();
+  };
+  const save = () => {
+    const id = onSave(draft);
+    setActiveId(id);
+    setDraft(null);
+    setEditId(null);
+  };
+  const pick = (id) => {
+    setActiveId(id);
+    listRef.current?.querySelector(`[data-note="${id}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  const focusNote = (id) => {
+    setActiveId(id);
+    docRef.current?.querySelector(`[data-annot="${id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+  const order = (n) => sections.findIndex((s) => s.title === n.section) * 100000 + (n.start ?? -1);
+  const sorted = [...notes].sort((a, b) => order(a) - order(b));
+  return (
+    <div className="modal-backdrop hist-backdrop" onClick={onClose}>
+      <div
+        className="hist-window annot-window"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="annot-window-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="hist-main annot-main">
+          <div className="hist-preview annot-preview" onMouseUp={onPointerUp} onTouchEnd={() => setTimeout(onPointerUp, 0)}>
+            <div className="report-card annot-doc" ref={docRef}>
+              <div className="report-head">
+                <div>
+                  <h2 className="report-title">
+                    <TypeIcon type={ver.visitType} size={19} /> {ver.visitType}
+                  </h2>
+                  <div className="report-sub">
+                    <span>{tx("Verze {0}", ver.number)}</span>
+                    <span className="report-sub-dot">·</span>
+                    <span>{ver.createdAt}</span>
+                  </div>
+                </div>
+              </div>
+              {sections.map((s) => (
+                <div className="section annot-section" key={s.title}>
+                  <div className="section-head">
+                    <span className="section-title">{s.title}</span>
+                    <button
+                      className="annot-secbtn"
+                      onClick={() => {
+                        setEditId(null);
+                        setDraft({ section: s.title, start: null, end: null, quote: null, category: null, comment: "" });
+                      }}
+                    >
+                      <Plus size={12} />{" "}{tx("Připomínka k celé sekci")}</button>
+                  </div>
+                  <p className="section-body annot-body" data-title={s.title}>
+                    <AnnotBody
+                      text={plainBody(s.body)}
+                      notes={notes.filter((n) => n.section === s.title)}
+                      activeId={activeId}
+                      draft={draft && draft.section === s.title && !draft.id ? draft : null}
+                      onPick={pick}
+                    />
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+          {bubble && (
+            <button
+              className="annot-bubble"
+              style={{ left: bubble.x, top: bubble.y }}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={startDraft}
+            >
+              <MessageCircle size={14} />{" "}{tx("Přidat připomínku")}</button>
+          )}
+          {!draft && !bubble && (
+            <div className="hist-dock annot-dock" role="note">
+              <TextCursor size={15} />{" "}{tx("Označte ve zprávě text a přidejte k němu připomínku")}</div>
+          )}
+        </div>
+        <aside className="annot-panel" aria-label={tx("Připomínky ke zprávě")}>
+          <div className="annot-panel-top">
+            <button className="hist-back annot-back" onClick={onClose}>
+              <ArrowLeft size={16} />{" "}{tx("Zpět na zprávu")}</button>
+            <button className="circle-btn circle-btn--ghost" onClick={onClose} aria-label={tx("Zavřít připomínky")}>
+              <X size={20} />
+            </button>
+          </div>
+          <div id="annot-window-title" className="group-label">
+            {tx("Připomínky ke zprávě")} · {notes.length}
+          </div>
+          <p className="annot-panel-note">{tx("Připomínky k verzi {0} uvidí tým Aurisu a použije je ke zlepšení zpráv.", ver.number)}</p>
+          <div className="annot-list" ref={listRef}>
+            {draft && !draft.id && (
+              <AnnotDraftCard draft={draft} setDraft={setDraft} onSave={save} onCancel={() => setDraft(null)} />
+            )}
+            {sorted.map((n) =>
+              editId === n.id && draft ? (
+                <AnnotDraftCard key={n.id} draft={draft} setDraft={setDraft} onSave={save} onCancel={() => { setDraft(null); setEditId(null); }} />
+              ) : (
+                <div
+                  key={n.id}
+                  data-note={n.id}
+                  className={`annot-card ${activeId === n.id ? "annot-card--active" : ""}`}
+                  onClick={() => focusNote(n.id)}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <div className="annot-card-head">
+                    <span className="annot-sec">{n.section}</span>
+                    <span className={`annot-cat annot-cat--${n.category} annot-cat--on annot-cat--static`}>{SECFB_LABEL[n.category]}</span>
+                    <span className="annot-card-tools">
+                      <button
+                        className="annot-tool"
+                        aria-label={tx("Upravit připomínku")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditId(n.id);
+                          setDraft({ ...n });
+                        }}
+                      >
+                        <Pencil size={13} />
+                      </button>
+                      <button
+                        className="annot-tool annot-tool--danger"
+                        aria-label={tx("Smazat připomínku")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(n.id);
+                        }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </span>
+                  </div>
+                  {n.quote ? <blockquote className="annot-quote">{n.quote}</blockquote> : <div className="annot-card-what">{tx("k celé sekci")}</div>}
+                  {n.comment && <div className="annot-comment">{n.comment}</div>}
+                  <div className="annot-time">{n.createdAt}</div>
+                </div>
+              )
+            )}
+            {!draft && notes.length === 0 && (
+              <div className="annot-empty">{tx("Zatím žádné připomínky. Označte text ve zprávě, nebo u sekce zvolte Připomínka k celé sekci.")}</div>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   );
@@ -3670,16 +3884,30 @@ export default function AurisPrototype() {
     if (!visit) return;
     setHistoryOpen((h) => ({ ...h, [visit.id]: true }));
   };
-  /* v9: sekční feedback se ukládá k verzi zprávy (jako Sections Feedback: sekce + verze) */
-  const setSectionFeedback = (versionId, title, fb) => {
+  /* v10: připomínky (anotace) se ukládají k verzi zprávy; každá = jeden řádek Sections Feedback + citace */
+  const [annotOpen, setAnnotOpen] = useState(null);
+  const saveAnnotation = (note) => {
+    if (!visit) return null;
+    const id = note.id || uid();
+    patchVisit(visit.id, (v) => ({
+      ...v,
+      versions: v.versions.map((ver, i) => {
+        if (i !== 0) return ver;
+        const list = ver.annotations || [];
+        const next = note.id
+          ? list.map((n) => (n.id === note.id ? { ...note } : n))
+          : [...list, { ...note, id, createdAt: nowLabel() }];
+        return { ...ver, annotations: next };
+      }),
+    }));
+    return id;
+  };
+  const deleteAnnotation = (id) => {
     if (!visit) return;
     patchVisit(visit.id, (v) => ({
       ...v,
-      versions: v.versions.map((ver) =>
-        ver.id === versionId ? { ...ver, sectionFeedback: { ...(ver.sectionFeedback || {}), [title]: fb } } : ver
-      ),
+      versions: v.versions.map((ver, i) => (i === 0 ? { ...ver, annotations: (ver.annotations || []).filter((n) => n.id !== id) } : ver)),
     }));
-    if (fb.sent) setToast(tx("Děkujeme, připomínku k sekci {0} jsme předali týmu", title));
   };
   /* v9: obnovení starší verze = nová verze nahoře, nic se nepřepisuje ani nemaže */
   const restoreVersion = (ver) => {
@@ -4102,7 +4330,6 @@ export default function AurisPrototype() {
           createdAt: nowLabel(),
           inputsMeta: inputsMetaOf(v.inputs),
           sections: d.sections.map((sec) => ({ ...sec })),
-          editedTitles: d.sections.filter((sec, i) => sec.body !== v0.sections[i].body).map((sec) => sec.title),
           feedback: { rating: 0, comment: "", sent: false },
         },
         ...v.versions,
@@ -5761,10 +5988,11 @@ export default function AurisPrototype() {
                     <ReportCard
                       key={visit.versions[0].id}
                       version={visit.versions[0]}
-                      onSectionFeedback={(title, fb) => setSectionFeedback(visit.versions[0].id, title, fb)}
+                      onOpenAnnotations={(section) => setAnnotOpen({ visitId: visit.id, section: section || null })}
+                      annotCount={(visit.versions[0].annotations || []).length}
                       history={visit.versions}
                       onSaveDraft={commitDraft}
-                      savedNote={savedInfo && savedInfo.versionId === visit.versions[0].id ? tx("verze {0}", visit.versions[0].number) : null}
+                      saved={!!savedInfo && savedInfo.versionId === visit.versions[0].id}
                       onManageTemplates={openTemplates}
                       isNewest
                       editable
@@ -5824,6 +6052,16 @@ export default function AurisPrototype() {
                     );
                   })()}
                 </div>
+                {annotOpen && visit && annotOpen.visitId === visit.id && visit.versions[0] && !generating && (
+                  <AnnotationWindow
+                    visit={visit}
+                    hiddenTitles={hiddenTitles}
+                    initialSection={annotOpen.section}
+                    onClose={() => setAnnotOpen(null)}
+                    onSave={saveAnnotation}
+                    onDelete={deleteAnnotation}
+                  />
+                )}
                 <div className="dock" ref={dockRef}>
                 {(micAlert || (micDenied && !micGranted && !!visit?.isDraft)) && micAlertCard}
                 {!generating && inputsCard}
@@ -6714,10 +6952,19 @@ textarea,input{font-family:inherit;color-scheme:light}
 .edit-save:hover{filter:brightness(1.12)}
 .edit-save:disabled{opacity:.45;cursor:default}
 .report-sections--editor{outline:none;caret-color:var(--color-text)}
-.report-card--live .section{margin:0 -10px;padding:6px 10px;border-radius:var(--r-sm);transition:background var(--ease)}
-.report-card--live .section:hover{background:var(--color-panel)}
-.report-card--live .section:hover .section-body,.report-card--live .section-body:focus{background:transparent;box-shadow:none}
-.report-card--live .section-body{margin:0;padding:2px 0}
+/* v10: zpráva je vizuálně jedno pole (Ondřej 8. 12.): rámeček kolem celé zprávy, nadpisy sekcí jako řádky v textu,
+   žádné mezery a podbarvení po sekcích; hranici sekce naznačí jen tenká linka vlevo při hoveru */
+.report-card--live .report-sections--editor{margin:4px -14px 0;padding:12px 14px;border:1.5px solid var(--color-line);border-radius:var(--r-md);background:var(--color-panel);transition:border-color var(--ease),box-shadow var(--ease);cursor:text}
+.report-card--live .report-sections--editor:hover{border-color:var(--color-muted)}
+.report-card--live .report-sections--editor:focus{border-color:var(--color-text);box-shadow:0 0 0 1px var(--color-text)}
+.report-card--live .report-sections--editor .section{position:relative;margin:0;padding:0;border-radius:0;background:none}
+.report-card--live .report-sections--editor .section + .section{margin-top:12px}
+.report-card--live .report-sections--editor .section::before{content:"";position:absolute;left:-9px;top:2px;bottom:2px;width:2px;border-radius:2px;background:transparent;transition:background var(--ease)}
+.report-card--live .report-sections--editor .section:hover::before{background:var(--color-line)}
+.report-card--live .report-sections--editor .section-head{margin-bottom:1px;min-height:28px}
+.report-card--live .report-sections--editor .section-title{font-size:var(--fs-strong);font-weight:var(--fw-heading)}
+.report-card--live .report-sections--editor .section-body{margin:0;padding:0;background:transparent;box-shadow:none}
+.report-card--live .report-sections--editor .section--hidden{margin-top:12px}
 .sec-marks{display:inline-flex;align-items:center;gap:4px;margin-left:6px;opacity:0;transition:opacity var(--ease)}
 .section:hover .sec-marks,.sec-marks:focus-within{opacity:1}
 .sec-mark{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--r-xs);color:var(--color-muted)}
@@ -6741,7 +6988,59 @@ textarea,input{font-family:inherit;color-scheme:light}
 @media (max-width: 768px), (hover: none){
   .sec-kebab-wrap{display:inline-flex;margin-left:auto}
   .section-head .sec-actions,.sec-marks{display:none}
-  .report-card--live .section:hover{background:none}
+}
+/* v10: režim anotací (sekční feedback) */
+.annot-window{padding:0}
+.annot-main{flex:1;min-width:0}
+.annot-preview{padding:28px 30px 110px}
+.annot-doc{margin:0 auto;width:min(820px,100%)}
+.annot-body{user-select:text;cursor:text}
+.annot-section .section-head{min-height:28px}
+.annot-secbtn{margin-left:auto;display:inline-flex;align-items:center;gap:4px;border:none;background:none;border-radius:var(--r-pill);padding:4px 10px;font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted);cursor:pointer;opacity:0;transition:opacity var(--ease),background var(--ease)}
+.annot-section:hover .annot-secbtn,.annot-secbtn:focus-visible{opacity:1}
+.annot-secbtn:hover{background:var(--color-subtle);color:var(--color-text)}
+.annot-mark{background:var(--color-warning-tint);color:inherit;border-bottom:2px solid var(--color-warning);border-radius:2px;cursor:pointer;padding:0 1px}
+.annot-mark--critical{background:var(--color-destructive-tint);border-bottom-color:var(--color-destructive)}
+.annot-mark--active{box-shadow:0 0 0 2px var(--color-text)}
+.annot-mark--draft{background:var(--color-action);border-bottom:2px dashed var(--color-text)}
+.annot-bubble{position:fixed;z-index:80;transform:translate(-50%,-100%);display:inline-flex;align-items:center;gap:6px;border:none;border-radius:var(--r-pill);background:var(--color-text);color:var(--color-panel);padding:8px 14px;font-size:var(--fs-caption);font-weight:var(--fw-strong);box-shadow:var(--shadow-pop);cursor:pointer}
+.annot-dock{gap:8px;padding:12px 18px;font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted)}
+.annot-panel{width:380px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;background:var(--color-panel);border-left:1px solid var(--color-line);padding:14px 14px 0}
+.annot-panel-top{display:flex;align-items:center;gap:8px}
+.annot-back{flex:1}
+.annot-panel-note{margin:0 4px 10px;font-size:var(--fs-caption);color:var(--color-muted)}
+.annot-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 20px}
+.annot-card{border:1.5px solid var(--color-line);border-radius:var(--r-lg);padding:12px 14px;background:var(--color-panel);cursor:pointer;transition:border-color var(--ease),box-shadow var(--ease)}
+.annot-card:hover{border-color:var(--color-muted)}
+.annot-card--active{border-color:var(--color-text);box-shadow:0 0 0 1px var(--color-text)}
+.annot-card--draft{cursor:default;border-color:var(--color-text);background:var(--color-subtle)}
+.annot-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.annot-sec{font-size:var(--fs-strong);font-weight:var(--fw-strong)}
+.annot-card-what{font-size:var(--fs-caption);color:var(--color-muted)}
+.annot-card-tools{margin-left:auto;display:inline-flex;gap:2px}
+.annot-tool{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border:none;border-radius:50%;background:none;color:var(--color-muted);cursor:pointer}
+.annot-tool:hover{background:var(--color-subtle);color:var(--color-text)}
+.annot-tool--danger:hover{background:var(--color-destructive-tint);color:var(--color-destructive)}
+.annot-quote{margin:8px 0 0;padding:2px 0 2px 10px;border-left:3px solid var(--color-warning);font-size:var(--fs-caption);color:var(--color-text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.annot-comment{margin-top:8px;font-size:var(--fs-body);white-space:pre-wrap}
+.annot-time{margin-top:6px;font-size:var(--fs-caption);color:var(--color-muted)}
+.annot-cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.annot-cat{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--color-line);border-radius:var(--r-xs);background:var(--color-panel);color:var(--color-text);padding:4px 10px;font-size:var(--fs-caption);font-weight:var(--fw-caption);cursor:pointer;transition:background var(--ease),border-color var(--ease)}
+.annot-cat:hover{background:var(--color-subtle)}
+.annot-cat--on{background:var(--color-action);border-color:var(--color-action)}
+.annot-cat--critical.annot-cat--on{background:var(--color-destructive-tint);border-color:var(--color-destructive-tint);color:var(--color-destructive)}
+.annot-cat--static{cursor:default;padding:1px 7px}
+.annot-text{margin-top:10px}
+.annot-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.annot-actions .btn-outline,.annot-actions .btn-dark{padding:8px 16px}
+.annot-actions .btn-dark:disabled{opacity:.45;cursor:not-allowed}
+.annot-empty{padding:18px 6px;font-size:var(--fs-caption);color:var(--color-muted)}
+@media (max-width: 768px){
+  .annot-window{flex-direction:column}
+  .annot-preview{padding:16px 14px 24px}
+  .annot-panel{width:auto;max-height:46vh;border-left:none;border-top:1px solid var(--color-line)}
+  .annot-dock{display:none}
+  .annot-secbtn{opacity:1}
 }
 .fmt-bubble{position:fixed;z-index:70;transform:translate(-50%,-100%);display:flex;align-items:center;gap:2px;background:var(--color-text);border-radius:var(--r-md);padding:4px;box-shadow:var(--shadow-pop)}
 .fmt-bubble-btn{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r-sm);border:none;background:transparent;color:var(--color-panel);cursor:pointer;transition:background var(--ease)}
@@ -7032,20 +7331,6 @@ textarea,input{font-family:inherit;color-scheme:light}
 .section-hidden-note{flex:1}
 .link-btn{border:none;background:none;padding:0;color:var(--color-text);font-size:var(--fs-caption);font-weight:var(--fw-strong);text-decoration:underline;cursor:pointer}
 .sec-hide-wrap{position:relative;display:inline-flex}
-.secfb-badge{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted);background:var(--color-subtle);border-radius:var(--r-sm);padding:1px 7px}
-.secfb-nudge{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:var(--fs-label);font-weight:var(--fw-label);color:var(--color-muted)}
-.secfb-nudge > span{margin-right:4px}
-.secfb-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--color-line);border-radius:var(--r-sm);background:var(--color-panel);color:var(--color-text);padding:4px 10px;font-size:var(--fs-caption);font-weight:var(--fw-caption);cursor:pointer;transition:background var(--ease),border-color var(--ease)}
-.secfb-chip:hover{background:var(--color-subtle)}
-.secfb-chip--on{background:var(--color-action);border-color:var(--color-action)}
-.secfb-x{display:inline-flex;border:none;background:none;color:var(--color-muted);padding:4px;border-radius:50%;cursor:pointer}
-.secfb-x:hover{background:var(--color-subtle);color:var(--color-text)}
-.secfb-card{margin-top:10px;background:var(--color-subtle);border-radius:var(--r-lg);padding:14px 16px}
-.secfb-title{font-size:var(--fs-strong);font-weight:var(--fw-strong);margin-bottom:10px}
-.secfb-chips{display:flex;flex-wrap:wrap;gap:6px}
-.secfb-card .feedback-text{margin-top:10px}
-.secfb-actions{margin-top:10px}
-.secfb-actions .btn-dark:disabled{opacity:.45;cursor:not-allowed}
 .sec-hide{background:var(--color-subtle)}
 .sec-hide:hover{background:var(--color-line)}
 .sec-hide-pop{top:calc(100% + 6px);right:0;left:auto;min-width:290px}

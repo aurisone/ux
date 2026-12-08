@@ -663,5 +663,21 @@ export const EN = {
   "Upraveno hlasem: „{0}“ · {1}": "Edited by voice: “{0}” · {1}",
   "Upraveno hlasem · {0}": "Edited by voice · {0}",
   "Obnoveno ze starší verze · {0}": "Restored from an older version · {0}",
-  "Upraveno ručně · {0}": "Edited manually · {0}"
+  "Upraveno ručně · {0}": "Edited manually · {0}",
+  "Připomínky": "Comments",
+  "Přidat připomínku": "Add comment",
+  "Nová připomínka": "New comment",
+  "k označenému textu": "on selected text",
+  "k celé sekci": "on the whole section",
+  "Typ chyby": "Error type",
+  "Popište vlastními slovy, co je špatně. Neuvádějte údaje pacienta.": "Describe in your own words what is wrong. Don't include patient data.",
+  "Připomínka k celé sekci": "Comment on the whole section",
+  "Označte ve zprávě text a přidejte k němu připomínku": "Select text in the report and add a comment",
+  "Zpět na zprávu": "Back to report",
+  "Zavřít připomínky": "Close comments",
+  "Připomínky ke zprávě": "Report comments",
+  "Připomínky k verzi {0} uvidí tým Aurisu a použije je ke zlepšení zpráv.": "The Auris team will see comments on version {0} and use them to improve reports.",
+  "Upravit připomínku": "Edit comment",
+  "Smazat připomínku": "Delete comment",
+  "Zatím žádné připomínky. Označte text ve zprávě, nebo u sekce zvolte Připomínka k celé sekci.": "No comments yet. Select text in the report, or choose Comment on the whole section."
 };

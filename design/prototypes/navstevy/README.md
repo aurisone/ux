@@ -17,7 +17,7 @@ Forky jsou záměr. Starší verze se nepřepisují, slouží jako reference a A
 | V4    | reference           | Explicitní „Přegenerovat zprávu", split-button export, integrace, kebaby, lékový agent, `[DOPLNIT]`                                            |
 | V5    | reference           | Fork V4: editační chat v bočním panelu                                                                                                         |
 | V6    | reference / testováno | Fork V4: režim vstupů (karta nad composerem), popelničky, jednotné tinty vstupů, e-mail a tisk ve splitu, editor jako souvislý text, sekce Šablony, design tokeny, Geist |
-| V10   | **aktivní / koncept** | Fork V9: nový editor zprávy podle dohod s Topáskem (TASK-3520, TASK-3136): celá zpráva je jedno editovatelné pole s bloky, výběr a šipky napříč sekcemi, sekce nejde smazat, Uložit + štítek Uloženo, stavové ikony úprav v hoveru, štítky Dodiktovat / Doplnit a vkládání přes @, kebab sekce na mobilu |
+| V10   | **aktivní / koncept** | Fork V9: nový editor zprávy podle dohod s Topáskem (TASK-3520, TASK-3136): celá zpráva je jedno editovatelné pole s bloky, výběr a šipky napříč sekcemi, sekce nejde smazat, Uložit + štítek Uloženo, stavové ikony úprav v hoveru, štítky Dodiktovat / Doplnit a vkládání přes @, kebab sekce na mobilu; sekční feedback jako režim anotací přes celou obrazovku (TASK-3519) místo karty pod sekcí |
 | V9    | **aktivní / koncept** | Fork V8: historie verzí ve vlastním okně (TASK-3283): na stránce návštěvy jen aktuální verze, starší verze v okně se seznamem a náhledem, „Kopírovat verzi N“ a „Obnovit jako aktuální“; sekční feedback (připomínka k sekci, nabídka po ruční úpravě) |
 | V8    | koncept | Fork V7: týmy a sdílení návštěv v týmu: přepínač prostoru nad „Nová návštěva“ (Moje návštěvy / týmy), návštěva patří tomu, pod kým vznikla, chip „V týmu …“ u konceptu, autor a tým v metadatech, kolegové vidí návštěvy týmu |
 | V7    | reference / testováno | Fork V6: zapracování 4 testů (TASK-2473) a připomínek z vývoje: verze jako kotva, skrývání sekcí, zastavení diktátu = provedení, caret provede i zapamatuje, ploché ⋯ menu, kódy jen s integrací, dialog „Nahrávat další návštěvu?", pojmenování z důvodu návštěvy |
@@ -240,6 +240,20 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
 
 Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, iniciativa Nový editor zprávy).
 
+- **Vizuálně jedno pole (Ondřej 8. 12.):** v živé zprávě je kolem všech sekcí jeden rámeček
+  (`.report-sections--editor`), nadpisy sekcí jsou řádky v textu, sekce nemají vlastní podbarvení
+  ani velké mezery; hranici sekce při hoveru naznačí jen tenká linka vlevo.
+- **Sekční feedback jako režim anotací (TASK-3519, Ondřej 8. 12.):** karta pod sekcí a nabídka po
+  ruční úpravě z V9 jsou zrušené. Vstup: chip „Připomínky n“ vedle Vstupů a Historie, akce
+  „Připomínka k sekci“ v hoveru i v kebabu. `AnnotationWindow` zabere celou obrazovku jako okno
+  historie: zpráva vlevo jen ke čtení, panel připomínek vpravo (na mobilu pod ní). Označení textu
+  v jedné sekci ukáže bublinu „Přidat připomínku“; karta má citaci, štítek typu chyby (Formulace /
+  Věcná chyba / Závažná chyba / Jiné = cosmetic / factual / critical / other, jako Sections Feedback)
+  a popis vlastními slovy. Jde i připomínka k celé sekci a víc připomínek na sekci. Připomínky
+  se ukládají k verzi (`version.annotations`: `section`, `start`/`end` v prostém textu sekce,
+  `quote`, `category`, `comment`), zvýraznění v textu a karty se navzájem vybírají, jde je upravit
+  a smazat.
+- **Metadata zprávy:** jen chipy Vstupy, Historie a Připomínky a stav uložení (bez popisu verze).
 - **Jeden editor s bloky:** `.report-sections` je jediné `contentEditable` pole (`editorRef`), nadpisy
   sekcí, karty feedbacku, kódy a skryté sekce jsou `contentEditable={false}`. Editovatelná jsou jen
   těla `.section-body[data-sec-idx]`; `syncBodies` po každé změně porovná serializovaná těla s
@@ -261,7 +275,7 @@ Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, 
 - **Úpravy hlasem** běží dál v panelu pokynu se štítkem sekce (`dictScope`).
 - **Ukládání:** při odchodu z editoru (`onEditorBlur`, focus mimo kartu) i kliknutím mimo kartu,
   explicitní tlačítko Uložit u štítku „Neuložené úpravy“ s nápovědou „Esc zahodí“; po uložení
-  zelený štítek „Uloženo · verze N“ (`savedInfo`).
+  zelený štítek „Uloženo“ (`savedInfo`).
 - **Tokeny:** místo `[DOPLNIT]` dva štítky Dodiktovat (režim pokynu) a Doplnit (označí štítek, psaní
   ho nahradí). Znak @ otevře nabídku `TOKEN_ITEMS` (Doplnit, Dnešní datum), šipky + Enter vloží.
 - Nezapracováno: text před a za zprávou (dohoda „nepotřebuje úpravy hlasem a presety“) prototyp
