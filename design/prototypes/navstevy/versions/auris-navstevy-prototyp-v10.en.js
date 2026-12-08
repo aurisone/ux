@@ -687,5 +687,10 @@ export const EN = {
   "Skrýt změny": "Hide changes",
   "Změny oproti verzi {0}": "Changes since version {0}",
   "upraveno v této verzi": "edited in this version",
-  "Zobrazené změny oproti verzi {0}. Připomínky přidáte po skrytí změn.": "Showing changes since version {0}. Hide changes to add comments."
+  "Zobrazené změny oproti verzi {0}. Připomínky přidáte po skrytí změn.": "Showing changes since version {0}. Hide changes to add comments.",
+  "Skrýt změny oproti verzi {0}": "Hide changes since version {0}",
+  "Ukázat změny oproti verzi {0}": "Show changes since version {0}",
+  "Okomentovat úpravu": "Comment on this change",
+  "k úpravě": "on a change",
+  "Označte text, nebo klikněte na ikonu u úpravy a okomentujte ji": "Select text, or click the icon next to a change to comment on it"
 };

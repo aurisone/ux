@@ -275,9 +275,12 @@ Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, 
   Trvalý odznak „AI“ u sekce zmizel.
 - **Verze v okně připomínek (Ondřej 8. 12.):** vlevo seznam verzí jako v historii (s počtem
   připomínek), připomínky jdou dávat ke kterékoli verzi (`onSave(versionId, note)`). U sekcí změněných
-  oproti předchozí verzi je štítek „upraveno v této verzi“; chip „Změny oproti verzi N“ přepne zprávu
-  na rozdíl po slovech (`wordDiff`, přidané zeleně, odebrané přeškrtnuté), v tu chvíli se připomínky
-  nepřidávají. Okno připomínek se možná později sloučí s historií.
+  oproti předchozí verzi je štítek „upraveno v této verzi“. Rozdíl po slovech (`wordDiff`, přidané
+  zeleně, odebrané přeškrtnuté) je v připomínkách i v historii vidět výchozí, chip ho skryje.
+  Připomínky jdou přidávat i nad rozdílem (pozice se počítají v textu nové verze, `visibleOffset`),
+  u každé úpravy je ikona „Okomentovat úpravu“, která jedním kliknutím založí připomínku s citací
+  změny (`change: {removed, added}`). Panel připomínek je stejný detail panel jako v Šablonách a
+  Integracích (`detail-panel` / `detail-inner`). Okno připomínek se možná později sloučí s historií.
 - **Úpravy hlasem** běží dál v panelu pokynu se štítkem sekce (`dictScope`).
 - **Režim úprav ve spodní liště (Ondřej 8. 12.):** kliknutím do zprávy se spodní lišta přepne
   (`composerMode === "manual"`, stav `manualEdit`): „Upravujete zprávu“, štítek „Neuloženo“, Zrušit

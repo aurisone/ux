@@ -2384,7 +2384,7 @@ function sectionMarks(history) {
   return out;
 }
 
-function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true, onOpenAnnotations, annotCount = 0, onSaveDraft, saved, history = [], onEditorFocus, onEditorExit, onEditorCancel }) {
+function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true, onOpenAnnotations, annotCount = 0, onSaveDraft, saved, history = [], onEditorFocus, onEditorExit, onEditorCancel, diffBase = null }) {
   const [hideMenu, setHideMenu] = useState(null);
   const [codesOpen, setCodesOpen] = useState(false);
   const showCodes = codesEnabled || codesOpen;
@@ -2924,12 +2924,16 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
             data-sec-idx={idx}
             data-sec-title={s.title}
           >
+            {diffBase ? (
+              <DiffBody before={plainBody(diffBase.find((x) => x.title === s.title)?.body || "")} after={plainBody(s.body)} />
+            ) : (
             <RichBody
               text={s.body}
               interactive={isNewest && !!onPickDrug}
               onPickDrug={onPickDrug}
               onFill={(dictate, label) => onFillEdit(idx, dictate, label)}
             />
+            )}
           </p>
 
           {isNewest && s.title.startsWith(tx("Závěr")) && (showCodes ? (
@@ -3003,35 +3007,135 @@ function DiffBody({ before, after }) {
   );
 }
 
-function AnnotBody({ text, notes, activeId, draft, onPick }) {
+/* v10: pozice ve viditelném textu nové verze (bez odebraného textu a tlačítek u úprav) */
+const visibleOffset = (el, node, off) => {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  r.setEnd(node, off);
+  const f = r.cloneContents();
+  f.querySelectorAll("del, [data-skip]").forEach((x) => x.remove());
+  return f.textContent.length;
+};
+/* úseky textu s pozicí v nové verzi; s base = rozdíl po slovech a skupiny úprav pro „Okomentovat úpravu“ */
+const diffParts = (text, base) => {
+  const raw = base == null || base === text ? [{ kind: "same", text }] : wordDiff(base, text);
+  let pos = 0;
+  const parts = raw.map((p) => {
+    const o = { ...p, s: pos };
+    if (p.kind !== "del") pos += p.text.length;
+    return o;
+  });
+  let g = -1;
+  let open = false;
+  parts.forEach((p, i) => {
+    const ws = p.kind === "same" && !p.text.trim();
+    const nextChange = parts[i + 1] && parts[i + 1].kind !== "same";
+    if (p.kind !== "same") {
+      if (!open) {
+        g++;
+        open = true;
+      }
+      p.g = g;
+    } else if (open && ws && nextChange) p.g = g;
+    else open = false;
+  });
+  const groups = [];
+  parts.forEach((p) => {
+    if (p.g == null) return;
+    const G = groups[p.g] || (groups[p.g] = { removed: "", added: "", s: null, e: null, last: 0 });
+    if (p.kind === "del") G.removed += p.text;
+    else {
+      if (p.kind === "ins") G.added += p.text;
+      if (G.s == null) G.s = p.s;
+      G.e = p.s + p.text.length;
+    }
+  });
+  parts.forEach((p, i) => {
+    if (p.g != null) groups[p.g].last = i;
+  });
+  groups.forEach((G) => {
+    if (G.s == null) return;
+    const seg = text.slice(G.s, G.e);
+    G.s += seg.length - seg.trimStart().length;
+    G.e -= seg.length - seg.trimEnd().length;
+    if (G.e <= G.s) G.s = G.e = null;
+  });
+  return { parts, groups };
+};
+function AnnotBody({ text, base = null, notes, activeId, draft, onPick, onComment }) {
   const ranges = notes.filter((n) => n.start != null).map((n) => ({ s: n.start, e: n.end, id: n.id, cat: n.category }));
   if (draft && draft.start != null) ranges.push({ s: draft.start, e: draft.end, id: "__draft" });
-  const pts = new Set([0, text.length]);
-  ranges.forEach((r) => {
-    pts.add(Math.max(0, Math.min(text.length, r.s)));
-    pts.add(Math.max(0, Math.min(text.length, r.e)));
-  });
-  const arr = [...pts].sort((a, b) => a - b);
-  return arr.slice(0, -1).map((a, i) => {
-    const b = arr[i + 1];
-    const seg = text.slice(a, b);
-    const cov = ranges.filter((r) => r.s <= a && r.e >= b);
-    if (!cov.length) return <React.Fragment key={i}>{seg}</React.Fragment>;
-    const top = cov.find((r) => r.id === "__draft") || cov.find((r) => r.id === activeId) || cov[0];
+  const { parts, groups } = diffParts(text, base);
+  const pieces = (p, pk) => {
+    const a0 = p.s;
+    const b0 = p.s + p.text.length;
+    const pts = new Set([a0, b0]);
+    ranges.forEach((r) => {
+      if (r.s > a0 && r.s < b0) pts.add(r.s);
+      if (r.e > a0 && r.e < b0) pts.add(r.e);
+    });
+    const arr = [...pts].sort((x, y) => x - y);
+    return arr.slice(0, -1).map((a, i) => {
+      const b = arr[i + 1];
+      const seg = text.slice(a, b);
+      const cov = ranges.filter((r) => r.s <= a && r.e >= b && r.e > r.s);
+      if (!cov.length) return <React.Fragment key={pk + "-" + i}>{seg}</React.Fragment>;
+      const top = cov.find((r) => r.id === "__draft") || cov.find((r) => r.id === activeId) || cov[0];
+      return (
+        <mark
+          key={pk + "-" + i}
+          className={`annot-mark annot-mark--${top.cat || "draft"} ${top.id === activeId ? "annot-mark--active" : ""} ${top.id === "__draft" ? "annot-mark--draft" : ""}`}
+          data-annot={top.id}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (top.id !== "__draft") onPick(top.id);
+          }}
+        >
+          {seg}
+        </mark>
+      );
+    });
+  };
+  return parts.map((p, i) => {
+    const node =
+      p.kind === "del" ? (
+        <del key={i} className="annot-del">{p.text}</del>
+      ) : p.kind === "ins" ? (
+        <ins key={i} className="annot-ins">{pieces(p, i)}</ins>
+      ) : (
+        <React.Fragment key={i}>{pieces(p, i)}</React.Fragment>
+      );
+    const G = p.g != null ? groups[p.g] : null;
+    if (!G || G.last !== i || !onComment) return node;
     return (
-      <mark
-        key={i}
-        className={`annot-mark annot-mark--${top.cat || "draft"} ${top.id === activeId ? "annot-mark--active" : ""} ${top.id === "__draft" ? "annot-mark--draft" : ""}`}
-        data-annot={top.id}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (top.id !== "__draft") onPick(top.id);
-        }}
-      >
-        {seg}
-      </mark>
+      <React.Fragment key={i}>
+        {node}
+        <button
+          data-skip
+          className="annot-change-btn"
+          contentEditable={false}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onComment({ start: G.s, end: G.e, removed: G.removed.trim(), added: G.s == null ? "" : G.added.trim() });
+          }}
+          title={tx("Okomentovat úpravu")}
+          aria-label={tx("Okomentovat úpravu")}
+        >
+          <MessageCircle size={12} />
+        </button>
+      </React.Fragment>
     );
   });
+}
+function ChangeQuote({ change }) {
+  return (
+    <div className="annot-change">
+      {change.removed && <del className="annot-del">{change.removed}</del>}
+      {change.removed && change.added && " → "}
+      {change.added && <ins className="annot-ins">{change.added}</ins>}
+    </div>
+  );
 }
 
 function AnnotDraftCard({ draft, setDraft, onSave, onCancel }) {
@@ -3039,9 +3143,9 @@ function AnnotDraftCard({ draft, setDraft, onSave, onCancel }) {
     <div className="annot-card annot-card--draft" role="group" aria-label={tx("Nová připomínka")}>
       <div className="annot-card-head">
         <span className="annot-sec">{draft.section}</span>
-        <span className="annot-card-what">{draft.quote ? tx("k označenému textu") : tx("k celé sekci")}</span>
+        <span className="annot-card-what">{draft.change ? tx("k úpravě") : draft.quote ? tx("k označenému textu") : tx("k celé sekci")}</span>
       </div>
-      {draft.quote && <blockquote className="annot-quote">{draft.quote}</blockquote>}
+      {draft.change ? <ChangeQuote change={draft.change} /> : draft.quote && <blockquote className="annot-quote">{draft.quote}</blockquote>}
       <div className="annot-cats" role="radiogroup" aria-label={tx("Typ chyby")}>
         {SECFB_CATS.map((c) => (
           <button
@@ -3086,7 +3190,7 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
   const selIdx = Math.max(0, versions.findIndex((v) => v.id === selId));
   const ver = versions[selIdx];
   const prev = versions[selIdx + 1] || null;
-  const [showDiff, setShowDiff] = useState(false);
+  const [showDiff, setShowDiff] = useState(true);
   const notes = ver.annotations || [];
   const sections = ver.sections.filter((s) => !hiddenTitles.includes(s.title));
   const prevBody = (title) => plainBody(prev?.sections.find((x) => x.title === title)?.body || "");
@@ -3119,7 +3223,6 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
     setActiveId(null);
   };
   const onPointerUp = () => {
-    if (diffOn) return;
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || sel.isCollapsed) {
       setBubble(null);
@@ -3131,14 +3234,21 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
       setBubble(null);
       return;
     }
-    const quote = r.toString();
-    if (!quote.trim()) return;
-    const pre = document.createRange();
-    pre.selectNodeContents(el);
-    pre.setEnd(r.startContainer, r.startOffset);
-    const start = pre.toString().length;
+    const start = visibleOffset(el, r.startContainer, r.startOffset);
+    const end = visibleOffset(el, r.endContainer, r.endOffset);
+    const full = plainBody(ver.sections.find((x) => x.title === el.dataset.title)?.body || "");
+    const quote = full.slice(start, end);
+    if (!quote.trim()) {
+      setBubble(null);
+      return;
+    }
     const rect = r.getBoundingClientRect();
-    setBubble({ x: rect.left + rect.width / 2, y: rect.top - 8, section: el.dataset.title, start, end: start + quote.length, quote: quote.trim() });
+    setBubble({ x: rect.left + rect.width / 2, y: rect.top - 8, section: el.dataset.title, start, end, quote: quote.trim() });
+  };
+  const commentChange = (title, c) => {
+    setEditId(null);
+    setBubble(null);
+    setDraft({ section: title, start: c.added ? c.start : null, end: c.added ? c.end : null, quote: c.added || null, change: { removed: c.removed, added: c.added }, category: null, comment: "" });
   };
   const startDraft = () => {
     setDraft({ ...bubble, category: null, comment: "" });
@@ -3172,6 +3282,8 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
         onClick={(e) => e.stopPropagation()}
       >
         <aside className="listpanel hist-panel annot-versions" aria-label={tx("Verze zprávy")}>
+          <button className="hist-back" onClick={onClose}>
+            <ArrowLeft size={16} />{" "}{tx("Zpět na zprávu")}</button>
           <div className="group-label">{tx("Verze zprávy")}</div>
           <nav className="hist-list">
             {versions.map((v, i) => {
@@ -3225,8 +3337,8 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
                         }}
                       >
                         <ArrowLeftRight size={13} />{" "}
-                        {diffOn ? tx("Skrýt změny") : tx("Změny oproti verzi {0}", prev.number)}
-                        {!diffOn && changedTitles.length > 0 && <span className="meta-chip-count">{changedTitles.length}</span>}
+                        {diffOn ? tx("Skrýt změny oproti verzi {0}", prev.number) : tx("Ukázat změny oproti verzi {0}", prev.number)}
+                        {changedTitles.length > 0 && <span className="meta-chip-count">{changedTitles.length}</span>}
                       </button>
                     )}
                   </div>
@@ -3246,21 +3358,17 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
                     >
                       <Plus size={12} />{" "}{tx("Připomínka k celé sekci")}</button>
                   </div>
-                  {diffOn ? (
-                    <p className="section-body annot-diffbody">
-                      <DiffBody before={prevBody(s.title)} after={plainBody(s.body)} />
-                    </p>
-                  ) : (
                   <p className="section-body annot-body" data-title={s.title}>
                     <AnnotBody
                       text={plainBody(s.body)}
+                      base={diffOn ? prevBody(s.title) : null}
                       notes={notes.filter((n) => n.section === s.title)}
                       activeId={activeId}
                       draft={draft && draft.section === s.title && !draft.id ? draft : null}
                       onPick={pick}
+                      onComment={(c) => commentChange(s.title, c)}
                     />
                   </p>
-                  )}
                 </div>
               ))}
             </div>
@@ -3278,7 +3386,7 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
             <div className="hist-dock annot-dock" role="note">
               {diffOn ? (
                 <>
-                  <ArrowLeftRight size={15} />{" "}{tx("Zobrazené změny oproti verzi {0}. Připomínky přidáte po skrytí změn.", prev.number)}</>
+                  <TextCursor size={15} />{" "}{tx("Označte text, nebo klikněte na ikonu u úpravy a okomentujte ji")}</>
               ) : (
                 <>
                   <TextCursor size={15} />{" "}{tx("Označte ve zprávě text a přidejte k němu připomínku")}</>
@@ -3286,16 +3394,17 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
             </div>
           )}
         </div>
-        <aside className="annot-panel" aria-label={tx("Připomínky ke zprávě")}>
-          <div className="annot-panel-top">
-            <button className="hist-back annot-back" onClick={onClose}>
-              <ArrowLeft size={16} />{" "}{tx("Zpět na zprávu")}</button>
+        {/* v10 (Ondřej 8. 12.): stejný panel jako detail v Šablonách a Integracích */}
+        <aside className="detail-panel detail-panel--open annot-detail" aria-label={tx("Připomínky ke zprávě")}>
+          <div className="detail-inner annot-detail-inner">
+          <div className="detail-head">
+            <div>
+              <div className="detail-kind">{tx("Připomínky ke zprávě")} · {notes.length}</div>
+              <div id="annot-window-title" className="detail-title">{tx("Verze {0}", ver.number)}</div>
+            </div>
             <button className="circle-btn circle-btn--ghost" onClick={onClose} aria-label={tx("Zavřít připomínky")}>
-              <X size={20} />
+              <X size={18} />
             </button>
-          </div>
-          <div id="annot-window-title" className="group-label">
-            {tx("Připomínky ke zprávě")} · {notes.length}
           </div>
           <p className="annot-panel-note">{tx("Připomínky k verzi {0} uvidí tým Aurisu a použije je ke zlepšení zpráv.", ver.number)}</p>
           <div className="annot-list" ref={listRef}>
@@ -3341,7 +3450,7 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
                       </button>
                     </span>
                   </div>
-                  {n.quote ? <blockquote className="annot-quote">{n.quote}</blockquote> : <div className="annot-card-what">{tx("k celé sekci")}</div>}
+                  {n.change ? <ChangeQuote change={n.change} /> : n.quote ? <blockquote className="annot-quote">{n.quote}</blockquote> : <div className="annot-card-what">{tx("k celé sekci")}</div>}
                   {n.comment && <div className="annot-comment">{n.comment}</div>}
                   <div className="annot-time">{n.createdAt}</div>
                 </div>
@@ -3350,6 +3459,7 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
             {!draft && notes.length === 0 && (
               <div className="annot-empty">{tx("Zatím žádné připomínky. Označte text ve zprávě, nebo u sekce zvolte Připomínka k celé sekci.")}</div>
             )}
+          </div>
           </div>
         </aside>
       </div>
@@ -3773,6 +3883,9 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
   const [selId, setSelId] = useState(versions[1]?.id || versions[0]?.id);
   const sel = versions.find((v) => v.id === selId) || versions[0];
   const isCurrent = sel.id === versions[0].id;
+  /* v10 (Ondřej 8. 12.): změny oproti předchozí verzi jsou vidět výchozí, jde je skrýt */
+  const prevVer = versions[versions.findIndex((v) => v.id === sel.id) + 1] || null;
+  const [showDiff, setShowDiff] = useState(true);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -3827,7 +3940,19 @@ function HistoryWindow({ visit, hiddenTitles = [], onClose, onRestore, onCopied 
               <X size={20} />
             </button>
             <div className="hist-preview">
-              <ReportCard key={sel.id} version={sel} isNewest={false} activeListId={null} />
+              {prevVer && (
+                <div className="hist-diffbar">
+                  <button
+                    className={`meta-chip annot-diff-toggle ${showDiff ? "annot-diff-toggle--on" : ""}`}
+                    aria-pressed={showDiff}
+                    onClick={() => setShowDiff((d) => !d)}
+                  >
+                    <ArrowLeftRight size={13} />{" "}
+                    {showDiff ? tx("Skrýt změny oproti verzi {0}", prevVer.number) : tx("Ukázat změny oproti verzi {0}", prevVer.number)}
+                  </button>
+                </div>
+              )}
+              <ReportCard key={sel.id} version={sel} isNewest={false} activeListId={null} diffBase={showDiff && prevVer ? prevVer.sections : null} />
             </div>
             <div className="hist-dock">
               {!isCurrent && (
@@ -7144,6 +7269,8 @@ textarea,input{font-family:inherit;color-scheme:light}
 .annot-versions .visit-item{display:flex;align-items:center;gap:8px}
 .annot-vcount{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);color:var(--color-muted)}
 .annot-diff-toggle{margin-left:8px}
+.hist-diffbar{width:min(860px,100%);margin:0 auto 10px;display:flex}
+.hist-diffbar .annot-diff-toggle{margin-left:0}
 .annot-diff-toggle--on{background:var(--color-action);border-color:var(--color-action)}
 .annot-changed{font-size:var(--fs-overline);font-weight:var(--fw-overline);color:var(--color-muted);background:var(--color-subtle);border-radius:var(--r-xs);padding:1px 7px}
 .annot-diffbody{white-space:pre-wrap}
@@ -7163,11 +7290,13 @@ textarea,input{font-family:inherit;color-scheme:light}
 .annot-mark--draft{background:var(--color-action);border-bottom:2px dashed var(--color-text)}
 .annot-bubble{position:fixed;z-index:80;transform:translate(-50%,-100%);display:inline-flex;align-items:center;gap:6px;border:none;border-radius:var(--r-pill);background:var(--color-text);color:var(--color-panel);padding:8px 14px;font-size:var(--fs-caption);font-weight:var(--fw-strong);box-shadow:var(--shadow-pop);cursor:pointer}
 .annot-dock{gap:8px;padding:12px 18px;font-size:var(--fs-caption);font-weight:var(--fw-caption);color:var(--color-muted)}
-.annot-panel{width:380px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;background:var(--color-panel);border-left:1px solid var(--color-line);padding:14px 14px 0}
-.annot-panel-top{display:flex;align-items:center;gap:8px}
-.annot-back{flex:1}
-.annot-panel-note{margin:0 4px 10px;font-size:var(--fs-caption);color:var(--color-muted)}
-.annot-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 20px}
+.annot-detail{min-height:0}
+.annot-detail-inner{gap:10px}
+.annot-panel-note{margin:0;font-size:var(--fs-caption);color:var(--color-muted)}
+.annot-change{margin-top:8px;font-size:var(--fs-caption);line-height:1.5}
+.annot-change-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0 2px;vertical-align:-5px;border:none;border-radius:50%;background:var(--color-action);color:var(--color-text);cursor:pointer;user-select:none;transition:background var(--ease)}
+.annot-change-btn:hover{background:var(--color-action-hover)}
+.annot-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:2px 2px 20px}
 .annot-card{border:1.5px solid var(--color-line);border-radius:var(--r-lg);padding:12px 14px;background:var(--color-panel);cursor:pointer;transition:border-color var(--ease),box-shadow var(--ease)}
 .annot-card:hover{border-color:var(--color-muted)}
 .annot-card--active{border-color:var(--color-text);box-shadow:0 0 0 1px var(--color-text)}
@@ -7196,7 +7325,8 @@ textarea,input{font-family:inherit;color-scheme:light}
 @media (max-width: 768px){
   .annot-window{flex-direction:column;padding:0}
   .annot-preview{padding:16px 14px 24px}
-  .annot-panel{width:auto;max-height:46vh;border-left:none;border-top:1px solid var(--color-line)}
+  .annot-detail.detail-panel{position:static;transform:none;width:auto;max-height:46vh;overflow:visible}
+  .annot-detail-inner{width:auto;margin:0;border-radius:0;border-width:1px 0 0}
   .annot-dock{display:none}
   .annot-secbtn{opacity:1}
 }
