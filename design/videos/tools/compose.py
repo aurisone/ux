@@ -30,7 +30,7 @@ HOLD_MS = 2600                # a focus mark keeps the camera this long unless a
 BRIDGE_MS = 2500              # ...or until the next mark, if it comes within HOLD_MS + BRIDGE_MS
 LEAD_MS = 180                 # the camera starts moving slightly before the action
 TAU_S = 0.2                   # two cascaded smoothers: an S-shaped, ~0.7 s camera move
-FADE_S = 0.7                  # overlap of two scenes (the old one leaves, the new one starts arriving)
+FADE_S = 1.0                  # overlap of two scenes (the old one leaves, the new one starts arriving); 0.7 felt rushed (team feedback 12/2026)
 
 APP = os.environ.get("AURIS_APP_DIR") or next(
     d for d in [os.path.expanduser("~/auris-app"), os.path.join(os.path.dirname(__file__), "../../../../auris-app")]
@@ -254,7 +254,10 @@ class Scene:
         out.alpha_composite(sprite, (sx, sy)) if sx >= 0 and sy >= 0 else out.paste(sprite, (sx, sy), sprite)
         if self.checks:
             draw_checklist(out, self.checks, t, 0.35, y + h / 2 - len(self.checks) * LIST_DY / 2)
-        self.captions(out, t, y + h - 28, x + w / 2, w - 140)
+        if self.checks:  # narrower card: captions sit on the background below it, not over the app (team feedback 12/2026)
+            self.captions(out, t, H - 50, x + w / 2, w - 60)
+        else:
+            self.captions(out, t, y + h - 28, x + w / 2, w - 140)
         return out
 
     def captions(self, out, t, bottom, cx, max_w):

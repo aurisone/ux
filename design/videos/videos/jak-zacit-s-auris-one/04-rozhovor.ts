@@ -35,7 +35,7 @@ export const rozhovor: Scene = {
       do: (s) => s.ring(s.page.getByTestId("stop-recording-top").locator("..")),
     },
     {
-      say: "Hodnoty jako tlak nebo tep můžete dopsat do poznámky, nebo je po odchodu pacienta dodiktovat.",
+      say: "Tlak nebo tep, které během rozhovoru neřeknete nahlas, dopište do poznámky, nebo je později dodiktujte.",
       do: async (s) => {
         await s.click(s.page.getByTestId("add-note-button"), { ring: true });
         await s.wait(500);
