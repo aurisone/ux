@@ -10,7 +10,7 @@ export const prvniSpusteni: Scene = {
   exclusive: true,
   // The first-run dialog appears only once per account: record it on a fresh one.
   prepare: async (s) => {
-    await s.page.goto(s.url("/"), { waitUntil: "networkidle" });
+    await s.page.goto(s.url("/"), { waitUntil: "load" });
     await s.page.getByText("Vítejte v Auris One").waitFor({ timeout: 30_000 });
   },
   beats: [

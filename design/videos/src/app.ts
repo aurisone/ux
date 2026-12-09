@@ -5,7 +5,9 @@ export const ASSETS = new URL("../assets/", import.meta.url).pathname;
 
 /** Off camera: open `path` and wait until the app has loaded (no "Přihlašuji…" spinner on camera). */
 export async function openPage(s: Stage, path: string) {
-  await s.page.goto(s.url(path), { waitUntil: "networkidle" });
+  await s.page.goto(s.url(path), { waitUntil: "load" });
+  // Some pages keep a connection open (live sync), so network idle is only waited for briefly.
+  await s.page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
   await s.page.getByLabel("Hlavní navigace").waitFor({ timeout: 30_000 });
   await s.page.waitForTimeout(600);
 }
