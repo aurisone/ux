@@ -1,0 +1,23 @@
+# Poslední návštěvy v menu (TASK-3528)
+
+Jednosouborový klikací prototyp levého panelu v **dnešním layoutu** aplikace (ne V7/V8).
+Ověřuje, jestli lékaři poznají, že mají starší návštěvy než posledních pět, a dostanou se k nim.
+
+Otevřít: `index.html` přímo v prohlížeči, bez buildu.
+
+## Varianty
+
+| Varianta | Menu „Poslední návštěvy“ |
+| --- | --- |
+| Dnes | 5 posledních nearchivovaných (`RECENT_VISITS_COUNT = 5`) |
+| A | 10 posledních + odkaz „Zobrazit vše (počet)“ na přehled Návštěvy |
+| B | 5 posledních + „Zobrazit další“ (rozbalí na 10) + „Zobrazit vše (počet)“ |
+
+Přepínač výšky okna (900 / 680 px) ukazuje, kdy spodní odkazy (Šablony, Integrace, Nápověda)
+odjedou pod okraj a panel se musí scrollovat.
+
+## Analytika
+
+Panel vpravo vypisuje události, které by aplikace poslala. Dnes existuje jen
+`Recent Visit Menu Clicked {order}`; navržené nové: `Recent Visits Show All Clicked {shown}` a
+`Recent Visits Expanded` (varianta B).

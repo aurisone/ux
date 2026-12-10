@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poslední návštěvy v menu – prototyp</title>
+<meta name="claude:search" content="Klikací prototyp levého menu aplikace pro záznam lékařských návštěv. Porovnává dnešní seznam pěti posledních návštěv s variantami, které ukazují deset návštěv a odkaz Zobrazit vše na celý výpis. Vypadá jako postranní panel webové aplikace s přepínačem variant a výšky okna.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: věcný pracovní prototyp, vypadá jako dnešní aplikace Auris, nic navíc.
+   IDEA: skutečný levý panel aplikace v rámečku okna, nad ním lišta prototypu s variantami.
+   PICTURE: celé okno aplikace (panel + obsah) je obrázek.
+   COLOUR and TYPE: tokeny z auris-app src/index.css (navy, slate-50, lavender), Geist.
+   LAYOUT: lišta prototypu nahoře, pod ní okno s nastavitelnou výškou, vpravo log analytiky. */
+:root{color-scheme:light;--navy:#394e71;--navy-l:#74839b;--muted:#4b5871;--side:#fafbfd;--bord:#cfd4dd;--hl:#f1f4fe;--lav:#e6ecfc;--bg:#eef0f4;--ink:#1c2537}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Geist",ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px max(3vw,14px);background:#fff;border-bottom:1px solid var(--bord)}
+.bar h1{font-size:15px;font-weight:600;margin:0;color:var(--navy)}
+.bar h1 small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--bord);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:#fff;padding:8px 12px;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.lbl{font-size:12px;color:var(--muted);margin-right:6px}
+.chk{display:inline-flex;gap:6px;align-items:center}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;padding:16px max(3vw,14px)}
+.win{display:grid;grid-template-columns:256px minmax(0,1fr);background:#fff;border:1px solid var(--bord);border-radius:12px;overflow:hidden;box-shadow:0 8px 30px #1c253714}
+.side{background:var(--side);border-right:1px solid var(--bord);display:flex;flex-direction:column;overflow:hidden}
+.sc{overflow-y:auto;flex:1;display:flex;flex-direction:column;padding:8px}
+.sc>*{flex:none}
+.logo{font-weight:600;font-size:20px;color:var(--navy);padding:10px 8px 12px;letter-spacing:-.02em}
+.team{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--bord);background:#fff;border-radius:8px;padding:7px 10px;margin:0 0 8px}
+.nv{display:flex;border-radius:8px;overflow:hidden;margin-bottom:14px}
+.nv span{flex:1;background:var(--navy);color:#fff;padding:9px 12px;font-weight:500}
+.nv i{background:#2f4161;color:#fff;width:36px;display:grid;place-items:center;font-style:normal;border-left:1px solid #ffffff33}
+.sep{border-top:1px solid var(--bord);margin:0 -8px 8px}
+.it{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:7px 8px;border-radius:6px;color:var(--navy);min-height:32px}
+.it:hover{background:var(--hl)}
+.it[aria-current=page]{background:var(--lav);font-weight:500}
+.it .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gl{font-size:12px;font-weight:500;color:var(--navy-l);padding:14px 8px 4px}
+.more{color:var(--muted);font-size:13px}
+.more .ico{width:14px;height:14px}
+.all{color:var(--navy);font-weight:500;font-size:13px}
+.cnt{color:var(--navy-l);font-weight:400;margin-left:auto}
+.bottom{margin-top:auto;padding-top:10px}
+.foot{border-top:1px solid var(--bord);padding:10px 12px;display:flex;gap:10px;align-items:center}
+.av{width:28px;height:28px;border-radius:50%;background:var(--lav);display:grid;place-items:center;font-weight:600;color:var(--navy);font-size:12px}
+.main{overflow-y:auto;padding:24px clamp(16px,3vw,36px)}
+.main h2{font-size:24px;font-weight:500;color:var(--navy);margin:0 0 4px;text-wrap:balance}
+.meta{color:var(--muted);margin:0 0 20px}
+.sk{height:12px;border-radius:6px;background:#eef1f6;margin:10px 0}
+.card{border:1px solid var(--bord);border-radius:10px;padding:16px;margin-bottom:12px}
+.card b{display:block;color:var(--navy);margin-bottom:6px;font-weight:500}
+.search{width:100%;max-width:420px;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--bord);border-radius:8px;margin:4px 0 16px}
+.day{font-size:12px;font-weight:500;color:var(--navy-l);margin:16px 0 6px}
+.row{display:flex;gap:12px;align-items:center;width:100%;border:1px solid var(--bord);background:#fff;border-radius:8px;padding:10px 12px;margin-bottom:6px;text-align:left}
+.row:hover{background:var(--hl)}
+.row .t{flex:1;color:var(--navy);font-weight:500}
+.row small{color:var(--muted);white-space:nowrap}
+.badge{font-size:11px;border-radius:99px;padding:2px 8px;background:#ebf4ef;color:#2f6a4a;white-space:nowrap}
+.badge.k{background:#f3f4fc;color:var(--muted)}
+aside.log{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:14px;align-self:start;font-size:13px}
+aside.log h3{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--navy)}
+aside.log p{margin:0 0 10px;color:var(--muted)}
+aside.log ol{margin:0;padding-left:18px;max-height:260px;overflow:auto}
+aside.log li{margin-bottom:6px}
+aside.log code{font-size:12px;overflow-wrap:anywhere}
+.note{margin-top:14px;border-top:1px solid var(--bord);padding-top:10px;color:var(--muted)}
+.note ul{margin:4px 0 0;padding-left:18px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.win{grid-template-columns:minmax(0,1fr);height:auto!important}.side{border-right:0;border-bottom:1px solid var(--bord);max-height:560px}.main{min-height:300px}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Poslední návštěvy v menu<small>Prototyp k TASK-3528, dnešní layout aplikace. Vzorová data jsou smyšlená.</small></h1>
+  <div><span class="lbl">Varianta</span><span class="seg" id="var">
+    <button data-v="dnes">Dnes: 5</button>
+    <button data-v="a">A: 10 + Zobrazit vše</button>
+    <button data-v="b">B: 5 + Zobrazit další</button>
+  </span></div>
+  <div><span class="lbl">Výška okna</span><span class="seg" id="h">
+    <button data-h="900">Monitor 900 px</button>
+    <button data-h="680">Notebook 680 px</button>
+  </span></div>
+  <label class="chk"><input type="checkbox" id="cnt" checked> Počet návštěv v odkazu</label>
+</div>
+<div class="stage">
+  <div class="win" id="win">
+    <nav class="side" aria-label="Hlavní navigace">
+      <div class="sc" id="side"></div>
+      <div class="foot"><span class="av">MN</span><span>MUDr. Marie Nováková</span></div>
+    </nav>
+    <main class="main" id="main"></main>
+  </div>
+  <aside class="log">
+    <h3>Analytika</h3>
+    <p>Události, které by aplikace odeslala. Dnes existuje jen první, ostatní navrhuji přidat.</p>
+    <ol id="log"></ol>
+    <div class="note"><b>Co ověřujeme</b><ul>
+      <li>Lékař z menu pozná, že starší návštěvy má, a dostane se k nim jedním klikem.</li>
+      <li>Deset položek se na notebooku vejde, aniž by spodní odkazy (Šablony, Integrace) zmizely pod okraj.</li>
+      <li>Měřit: kliky na pozice 6 až 10 a na „Zobrazit vše“ proti dnešním klikům na pozice 1 až 5.</li>
+    </ul></div>
+  </aside>
+</div>
+<script>
+{
+const I={home:'<path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/>',tpl:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',plug:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',down:'<path d="m6 9 6 6 6-6"/>',up:'<path d="m6 15 6-6 6 6"/>',arr:'<path d="M5 12h14M13 6l6 6-6 6"/>'}
+const ic=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
+const P=['Kopecký Jan','Marešová Eva','Vondráček Pavel','Horáková Jana','Dvořák Tomáš','Černá Lucie','Procházka Karel','Kučerová Alena','Veselý Martin','Svobodová Hana','Pokorný Jiří','Benešová Petra','Fiala Ondřej','Sedláčková Věra','Doležal Milan','Zemanová Ivana','Kolář Lukáš','Navrátilová Zdeňka','Čermák Josef','Urbanová Klára']
+const T=['Kontrolní vyšetření','Vstupní vyšetření','Dispenzarizace','Akutní návštěva']
+const now=new Date(2026,11,10,11,20)
+const V=[];{let d=new Date(now),k=0;while(V.length<46){d=new Date(d-(25+(k*37)%55)*6e4);if(d.getHours()<7||(d.getHours()==7&&d.getMinutes()<30)){d.setDate(d.getDate()-1);while([0,6].includes(d.getDay()))d.setDate(d.getDate()-1);d.setHours(15,40,0,0);continue}const i=V.length,unnamed=i%9==4;V.push({id:2000-i,name:unnamed?`Návštěva ${d.getDate()}. ${d.getMonth()+1}. ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`:P[i%P.length],type:T[i%T.length],d:new Date(d),exp:i%3!=1});k++}}
+const S={v:'dnes',h:900,cnt:true,exp:false,view:{k:'visit',id:V[0].id},q:''}
+try{Object.assign(S,JSON.parse(localStorage.getItem('tsk3528')||'{}'),{view:{k:'visit',id:V[0].id},q:'',exp:false})}catch(e){}
+const save=()=>{try{localStorage.setItem('tsk3528',JSON.stringify({v:S.v,h:S.h,cnt:S.cnt}))}catch(e){}}
+const log=(name,attrs)=>{const li=document.createElement('li');li.innerHTML=`<code>${esc(name)}</code>${attrs?` <code>${esc(JSON.stringify(attrs))}</code>`:''}`;$log.prepend(li)}
+const $=id=>document.getElementById(id),$side=$('side'),$main=$('main'),$log=$('log'),$win=$('win')
+const dayLbl=d=>{const a=new Date(now);a.setHours(0,0,0,0);const b=new Date(d);b.setHours(0,0,0,0);const n=Math.round((a-b)/864e5);return n==0?'Dnes':n==1?'Včera':`${d.getDate()}. ${d.getMonth()+1}. ${d.getFullYear()}`}
+const tm=d=>`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`
+function side(){
+  const n=S.v=='a'||(S.v=='b'&&S.exp)?10:5
+  const cur=S.view.k=='visit'?S.view.id:null
+  let h=`<div class="logo">Auris</div><div class="team"><span>Moje návštěvy</span>${ic('down')}</div><div class="nv"><span>Nová návštěva</span><i>${ic('down')}</i></div><div class="sep"></div>`
+  h+=`<button class="it" data-go="all" ${S.view.k=='all'?'aria-current="page"':''}>${ic('home')}<span class="t">Návštěvy</span></button>`
+  h+=`<div class="gl">Poslední návštěvy</div>`
+  h+=V.slice(0,n).map((v,i)=>`<button class="it" data-visit="${v.id}" data-order="${i+1}" ${cur==v.id?'aria-current="page"':''} title="${esc(v.name)}"><span class="t">${esc(v.name)}</span></button>`).join('')
+  if(S.v=='b'&&!S.exp)h+=`<button class="it more" data-more>${ic('down')}<span class="t">Zobrazit další</span></button>`
+  if(S.v!='dnes')h+=`<button class="it all" data-go="all" data-src="recent">${ic('arr')}<span class="t">Zobrazit vše</span>${S.cnt?`<span class="cnt">${V.length}</span>`:''}</button>`
+  h+=`<div class="bottom">${[['tpl','Šablony'],['plug','Integrace'],['help','Nápověda'],['mail','Kontaktujte nás']].map(([i,t])=>`<button class="it">${ic(i)}<span class="t">${t}</span></button>`).join('')}</div>`
+  $side.innerHTML=h
+}
+function main(){
+  if(S.view.k=='visit'){
+    const v=V.find(x=>x.id==S.view.id)
+    $main.innerHTML=`<h2>${esc(v.name)}</h2><p class="meta">${esc(v.type)} · ${dayLbl(v.d)} ${tm(v.d)}</p>`+['Anamnéza','Objektivní nález','Závěr a doporučení'].map(s=>`<div class="card"><b>${s}</b><div class="sk" style="width:92%"></div><div class="sk" style="width:78%"></div><div class="sk" style="width:60%"></div></div>`).join('')
+    return
+  }
+  const q=S.q.trim().toLowerCase(),list=V.filter(v=>!q||v.name.toLowerCase().includes(q)||v.type.toLowerCase().includes(q))
+  let h=`<h2>Návštěvy</h2><p class="meta">Všechny vaše návštěvy, nejnovější nahoře.</p><input class="search" id="q" type="search" placeholder="Hledat podle jména nebo šablony" value="${esc(S.q)}" aria-label="Hledat návštěvu">`
+  let last=''
+  for(const [i,v] of list.entries()){const l=dayLbl(v.d);if(l!=last){h+=`<div class="day">${l}</div>`;last=l}
+    h+=`<button class="row" data-visit="${v.id}"><span class="t">${esc(v.name)}</span><small>${esc(v.type)}</small><span class="badge${v.exp?'':' k'}">${v.exp?'Exportováno':'Koncept'}</span><small>${tm(v.d)}</small></button>`}
+  if(!list.length)h+=`<p class="meta">Nic nenalezeno.</p>`
+  $main.innerHTML=h
+}
+function render(){
+  for(const b of document.querySelectorAll('#var button'))b.setAttribute('aria-pressed',b.dataset.v==S.v)
+  for(const b of document.querySelectorAll('#h button'))b.setAttribute('aria-pressed',b.dataset.h==S.h)
+  $('cnt').checked=S.cnt
+  $win.style.height=S.h+'px'
+  side();main()
+}
+$('var').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.v=b.dataset.v;S.exp=false;save();render()})
+$('h').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.h=+b.dataset.h;save();render()})
+$('cnt').addEventListener('change',e=>{S.cnt=e.target.checked;save();render()})
+$win.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return
+  if(b.dataset.more!==undefined){S.exp=true;log('Recent Visits Expanded');render();return}
+  if(b.dataset.visit){const inMenu=!!b.closest('#side');S.view={k:'visit',id:+b.dataset.visit}
+    if(inMenu)log('Recent Visit Menu Clicked',{order:b.dataset.order});render();return}
+  if(b.dataset.go=='all'){S.view={k:'all'};if(b.dataset.src)log('Recent Visits Show All Clicked',{shown:S.v=='a'||S.exp?'10':'5'});render()}
+})
+$main.addEventListener('input',e=>{if(e.target.id!='q')return;S.q=e.target.value;const pos=e.target.selectionStart;main();const q=$('q');q.focus();q.setSelectionRange(pos,pos)})
+render()
+}
+</script>
+</body>
+</html>
