@@ -148,7 +148,9 @@ export function finishWithMusic(o: { video: string; durationMs: number; subs: Su
   const norm = "fps=30,format=yuv420p,setsar=1,settb=AVTB";
   const XF = 0.5;
 
-  const musicS = o.music ? (mediaSeconds(o.music) ?? 150) : 0;
+  // The track fades in and out on its own: loop only its full-volume body, or every seam is a second of silence.
+  const [headS, tailS] = [2, 4.5];
+  const musicS = o.music ? (mediaSeconds(o.music) ?? 150) - headS - tailS : 0;
   const n = o.music ? Math.max(1, Math.ceil(total / (Math.max(10, musicS) - 2)) + 1) : 0;
   const introIdx = 1 + n;
 
@@ -163,9 +165,10 @@ export function finishWithMusic(o: { video: string; durationMs: number; subs: Su
   const voice = `[0:a]adelay=${pad}:all=1,apad=whole_dur=${total.toFixed(3)},asplit=2[voice][key]`;
   let bed = "";
   if (o.music) {
-    let prev = "[1:a]";
+    for (let i = 0; i < n; i++) bed += `[${1 + i}:a]atrim=${headS}:${headS + musicS},asetpts=PTS-STARTPTS[t${i}];`;
+    let prev = "[t0]";
     for (let i = 1; i < n; i++) {
-      bed += `${prev}[${1 + i}:a]acrossfade=d=2:c1=tri:c2=tri[m${i}];`;
+      bed += `${prev}[t${i}]acrossfade=d=2:c1=qsin:c2=qsin[m${i}];`;
       prev = `[m${i}]`;
     }
     bed += `${prev}aresample=48000,aformat=channel_layouts=stereo,atrim=0:${total.toFixed(3)},volume=${musicDb}dB,afade=t=in:st=0:d=2,afade=t=out:st=${(total - 3).toFixed(3)}:d=3[bed]`;
