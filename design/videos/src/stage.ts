@@ -186,16 +186,17 @@ export class Stage {
     this.bow = -this.bow;
     const c1 = { x: x0 + dx * 0.3 + nx * off, y: y0 + dy * 0.3 + ny * off };
     const c2 = { x: x0 + dx * 0.7 + nx * off, y: y0 + dy * 0.7 + ny * off };
-    const steps = Math.max(8, Math.round(ms / 16));
+    // Steps follow the clock, not a count: on a heavy page (a modal with a blurred backdrop) one mouse move can take
+    // a frame or more, and a fixed number of steps then made the cursor crawl for seconds.
     const t0 = Date.now();
-    for (let i = 1; i <= steps; i++) {
-      const t = easeInOutCubic(i / steps);
+    for (let p = 0; p < 1; ) {
+      await sleep(16);
+      p = Math.min(1, (Date.now() - t0) / ms);
+      const t = easeInOutCubic(p);
       const u = 1 - t;
       const px = u * u * u * x0 + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * x;
       const py = u * u * u * y0 + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * y;
       await this.page.mouse.move(px, py);
-      const wait = t0 + (ms * i) / steps - Date.now();
-      if (wait > 0) await sleep(wait);
     }
     [this.cx, this.cy] = [x, y];
   }

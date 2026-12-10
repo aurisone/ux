@@ -26,6 +26,8 @@ npm run render -- --script                       # narration + character count (
 npm run render --                                # whole film → out/$DEMO_VIDEO/$DEMO_VIDEO.mp4 (+ .srt)
 npm run check -- out/$DEMO_VIDEO/$DEMO_VIDEO.mp4 --cues
 ```
+- `check` lists `pauses`: more than 3 s without voice (a crawling cursor, a long load). Fix them before publishing;
+  a wait the viewer must see (report generation) gets a sentence over it.
 - Re-record part of a film: `npm run render -- 05 06 --scenes-only`, then `npm run render -- --concat-only`.
 - Change a sentence without re-recording (e.g. a first-run scene): edit `say`, `npx tsx tools/revoice.ts <scene-id>`,
   then `npm run render -- --concat-only`.

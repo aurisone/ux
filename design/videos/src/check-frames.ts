@@ -10,7 +10,7 @@ import { basename, dirname, join, resolve } from "node:path";
  * Writes out/check-<name>/:
  *   frames/      one JPEG every N s, at --at times, and (with --cues) 0.4 s after each caption starts
  *   sheet-*.jpg  4x3 contact sheets of those frames (read these with an image-capable model; zoom into suspects)
- *   report.json  loudness (ebur128), silences (silencedetect), caption/SRT problems, banned strings
+ *   report.json  loudness (ebur128), silences (silencedetect), caption/SRT problems, pauses in the voice, banned strings
  * Exit code 1 when a hard check fails (banned string, music gap, loudness far off), so a loop can gate on it.
  */
 const args = process.argv.slice(2);
@@ -81,6 +81,10 @@ const captionIssues = cues.flatMap((c, i) => {
   if (/\[[a-z ]+\]/i.test(c.text)) issues.push(`cue ${i + 1}: audio tag leaked into the caption`);
   return issues;
 });
+// --- Pauses: the voice stops and the viewer waits for the app or the cursor (a slow click, a long load).
+const PAUSE_S = 3;
+const pauses = cues.slice(1).flatMap((c, i) =>
+  c.start - cues[i].end > PAUSE_S ? [`${(c.start - cues[i].end).toFixed(1)} s without voice after ${cues[i].end.toFixed(1)} s ("${cues[i].text.slice(0, 40)}…")`] : []);
 const banned = ban.filter((b) => srt.toLowerCase().includes(b.toLowerCase())).map((b) => `"${b}" in captions`);
 
 const hard = [
@@ -89,7 +93,7 @@ const hard = [
   ...(Number.isFinite(lufs) && Math.abs(lufs + 16) > 1.5 ? [`integrated loudness ${lufs} LUFS (target -16)`] : []),
   ...(Number.isFinite(peak) && peak > -1 ? [`true peak ${peak} dBFS (> -1)`] : []),
 ];
-const report = { video, durationS: duration, lufs, truePeakDbfs: peak, silences, captionIssues, hard, frames: files.length, sheets: Math.ceil(files.length / 12) };
+const report = { video, durationS: duration, lufs, truePeakDbfs: peak, silences, captionIssues, pauses, hard, frames: files.length, sheets: Math.ceil(files.length / 12) };
 writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
 console.log(`\nNow LOOK at ${out}/sheet-*.jpg. Banned on-screen text (real domains, localhost in previews) can only be found by eye.`);
