@@ -48,6 +48,12 @@ export class Stage {
   readonly focus: { ms: number; x: number; y: number; width: number; height: number }[] = [];
   /** Screencast clock, set once recording starts. */
   clock?: () => number;
+  /** The film shows the scene only up to here: what follows is a wait the viewer need not watch. */
+  endMs?: number;
+
+  endTake() {
+    this.endMs = this.clock?.();
+  }
 
   constructor(readonly page: Page) {}
 

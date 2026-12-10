@@ -67,9 +67,10 @@ export const rozhovor: Scene = {
         await s.point(s.page.getByTestId("stop-and-generate"), 600);
         await s.wait(Math.max(0, CONSULTATION_MS - (Date.now() - recordingStartedAt)));
         await s.click(s.page.getByTestId("stop-and-generate"), { ring: true });
-        // The take ends only once the recording is stopped and the report page opened (closing earlier leaves it running).
-        await s.page.waitForURL(/\/report\//, { timeout: 60_000 });
         await s.wait(1500);
+        s.endTake(); // the film cuts here, before the wait for the report
+        // The browser closes only once the recording is stopped and the report page opened (earlier leaves it running).
+        await s.page.waitForURL(/\/report\//, { timeout: 60_000 });
       },
     },
   ],
