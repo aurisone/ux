@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Card-style compositor: the recorded app in a rounded card on the brand background, an auto-zoom camera that
-follows the focus marks of the take (rings, hovers, clicks), the scene title with a step chip top-left, an optional
-checklist beside the card, karaoke captions, and choreographed transitions (the old card lifts away blurred; the new
-title rises from behind the card, the card arrives with a soft overshoot, checklist items follow).
+follows the focus marks of the take (rings, hovers, clicks), a progress rail on the left (one dot per step,
+the line fills up to the current step), the scene title top-left, an optional checklist beside the card, karaoke
+captions, and a vertical push between scenes (the old scene leaves upwards, the next one comes from below).
 Scene metadata (title, step, checklist, bleed) comes from SCENE_DIR/style.json when present (written by the film
 build from the scene code), else from take.json.
 
@@ -13,6 +13,7 @@ Fonts: Bagoss from the auris-app checkout (AURIS_APP_DIR, default ../auris-app n
 """
 import json, math, os, subprocess, sys
 from bisect import bisect_right
+from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, FPS = 1920, 1080, 30
@@ -20,9 +21,10 @@ BG = (181, 197, 244)          # lavender
 NAVY = (57, 78, 113)
 BEIGE = (250, 247, 244)
 YELLOW = (251, 231, 157)
-CARD = (150, 132, 1620, 911)  # x, y, w, h  (16:9)
-CARD_SIDE = (110, 150, 1264, 711)  # narrower card when a checklist sits beside it
-LIST_X, LIST_DY = 1440, 74
+CARD = (215, 132, 1600, 900)  # x, y, w, h  (16:9), right of the progress rail
+CARD_SIDE = (215, 140, 1200, 675)  # narrower card when a checklist sits beside it
+LIST_X, LIST_DY = 1470, 74
+RAIL_X, RAIL_TOP, RAIL_BOTTOM, DOT_R = 100, 175, 960, 22
 RADIUS = 26
 ZOOM_MAX = float(os.environ.get("DEMO_ZOOM_MAX", "1"))  # 1 = no zoom (the user found zooming distracting)
 SMALL = 0.3                   # zoom only to targets smaller than this share of the frame width and height
@@ -35,8 +37,8 @@ FADE_S = 1.0                  # overlap of two scenes (the old one leaves, the n
 APP = os.environ.get("AURIS_APP_DIR") or next(
     d for d in [os.path.expanduser("~/auris-app"), os.path.join(os.path.dirname(__file__), "../../../../auris-app")]
     if os.path.isdir(os.path.join(d, "src/assets/fonts")))
-font = lambda w, size: ImageFont.truetype(os.path.join(APP, f"src/assets/fonts/BagossStandard-{w}.ttf"), size)
-TITLE_FONT, CAP_FONT, CHIP_FONT, LIST_FONT = font("Medium", 46), font("Regular", 30), font("Regular", 22), font("Regular", 33)
+font = lru_cache(None)(lambda w, size: ImageFont.truetype(os.path.join(APP, f"src/assets/fonts/BagossStandard-{w}.ttf"), size))
+TITLE_FONT, CAP_FONT, LIST_FONT = font("Medium", 46), font("Regular", 30), font("Regular", 33)
 
 
 def clamp01(x):
@@ -51,9 +53,14 @@ def ease_out(p):
     return 1 - (1 - p) ** 3
 
 
-def ease_back(p, s=1.25):
-    p -= 1
-    return 1 + p * p * ((s + 1) * p + s)
+def push_ease(p, x1=0.3, y1=0.0, x2=0.1, y2=1.0):
+    """CSS cubic-bezier(.3, 0, .1, 1): starts gently, glides into place."""
+    bez = lambda t, a, b: 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
+    lo, hi = 0.0, 1.0
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if bez(mid, x1, x2) < p else (lo, mid)
+    return bez((lo + hi) / 2, y1, y2)
 
 
 def with_alpha(img, alpha):
@@ -162,19 +169,51 @@ def card_parts(rect):
     return mask, shade.filter(ImageFilter.GaussianBlur(28))
 
 
-def title_sprite(title, step):
-    """Scene title and its step chip ("Krok 2 / 6") on one transparent strip."""
-    tw = TITLE_FONT.getlength(title)
-    chip = f"Krok {step[0]} / {step[1]}" if step else ""
-    cw = CHIP_FONT.getlength(chip) + 32 if chip else 0
-    img = Image.new("RGBA", (int(tw + cw + 40), 70), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.text((0, 6), title, font=TITLE_FONT, fill=NAVY + (255,))
-    if chip:
-        x = tw + 22
-        d.rounded_rectangle((x, 20, x + cw, 58), 19, fill=BEIGE + (215,))
-        d.text((x + 16, 27), chip, font=CHIP_FONT, fill=NAVY + (255,))
+def title_sprite(title):
+    img = Image.new("RGBA", (int(TITLE_FONT.getlength(title) + 20), 70), (0, 0, 0, 0))
+    ImageDraw.Draw(img).text((0, 6), title, font=TITLE_FONT, fill=NAVY + (255,))
     return img
+
+
+_rails = {}
+
+
+def rail(pos, total):
+    """Progress rail at step pos (fractional while moving between steps): every step a numbered dot, the line filled
+    up to the current one, done dots navy, the current one larger with a halo, "n / N" below. Drawn at 2x, cached."""
+    key = (round(pos, 3), total)
+    if key in _rails:
+        return _rails[key]
+    S, pad = 2, 60
+    top, bottom = RAIL_TOP - pad, RAIL_BOTTOM + 90
+    img = Image.new("RGBA", (2 * pad * S, (bottom - top) * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx = pad * S
+    ys = [((RAIL_TOP + (RAIL_BOTTOM - RAIL_TOP) * k / (total - 1)) - top) * S for k in range(total)]
+    d.line([(cx, ys[0]), (cx, ys[-1])], fill=NAVY + (70,), width=3 * S)
+    fill_y = ys[0] + (ys[-1] - ys[0]) * clamp01((pos - 1) / (total - 1))
+    d.line([(cx, ys[0]), (cx, fill_y)], fill=NAVY + (255,), width=5 * S)
+    for k, y in enumerate(ys, 1):
+        done = clamp01(pos - k + 1)
+        near = clamp01(1 - abs(pos - k))
+        r = DOT_R * S * (1 + 0.3 * near)
+        if near > 0:
+            h = r + 9 * S
+            d.ellipse((cx - h, y - h, cx + h, y + h), fill=BEIGE + (int(150 * near),))
+        mix = lambda a, b: tuple(int(p + (q - p) * done) for p, q in zip(a, b))
+        d.ellipse((cx - r, y - r, cx + r, y + r), fill=mix(BEIGE, NAVY) + (255,), outline=NAVY + (255,), width=2 * S)
+        f = font("Medium", int(20 * S * (1 + 0.3 * near)))
+        d.text((cx, y), str(k), font=f, fill=mix(NAVY, BEIGE) + (255,), anchor="mm")
+    label = f"{min(total, max(1, round(pos)))} / {total}"
+    d.text((cx, ys[-1] + 62 * S), label, font=font("Medium", 24 * S), fill=NAVY + (255,), anchor="mm")
+    img = img.resize((img.width // S, img.height // S), Image.LANCZOS)
+    _rails[key] = (img, (RAIL_X - pad, top))
+    return _rails[key]
+
+
+def draw_rail(frame, pos, total):
+    img, at = rail(pos, total)
+    frame.alpha_composite(img, at)
 
 
 def draw_checklist(layer, items, t, t0, top):
@@ -214,7 +253,8 @@ class Scene:
         self.checks = [(c["text"], c["at"]) for c in self.style.get("checks", [])]
         self.rect = CARD_SIDE if self.checks else CARD
         self.mask, self.shade = card_parts(self.rect)
-        self.title = title_sprite(self.style["title"], self.style.get("step")) if self.style.get("title") else None
+        self.title = title_sprite(self.style["title"]) if self.style.get("title") else None
+        self.step = self.style.get("step")
         self._img = (None, None)
 
     def source(self, t):
@@ -229,29 +269,19 @@ class Scene:
         t = i / FPS
         src = self.source(t)
         out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        if self.style.get("bleed"):
-            # A full-screen page slides up into place (its own content then animates itself).
-            p = ease_out(phase(t, 0.0, 0.7))
-            full = src.resize((W, H), Image.BICUBIC).convert("RGBA")
-            out.alpha_composite(with_alpha(full, clamp01(p * 1.6)), (0, int(H * 0.18 * (1 - p)))) if p < 1 else out.paste(full, (0, 0))
+        if self.style.get("bleed"):  # a full-screen page; its own content animates itself
+            out.paste(src.resize((W, H), Image.BICUBIC).convert("RGBA"), (0, 0))
             self.captions(out, t, H - 40, W / 2, 1180)
             return out
         x, y, w, h = self.rect
-        if self.title:  # rises from behind the card
-            p = ease_out(phase(t, 0.0, 0.55))
-            out.alpha_composite(with_alpha(self.title, p), (x + 4, int(38 + 46 * (1 - p))))
+        if self.title:
+            out.alpha_composite(self.title, (x + 4, 38))
         z, cx, cy = self.cam[min(i, self.n - 1)]
         cw, ch = src.width / z, src.height / z
         cx, cy = min(max(cx, cw / 2), src.width - cw / 2), min(max(cy, ch / 2), src.height - ch / 2)
         sprite = self.shade.copy()
         sprite.paste(src.resize((w, h), Image.BICUBIC, box=(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)), (M, M), self.mask)
-        p = phase(t, 0.15, 0.95)
-        if p < 1:  # arrives from the right and below with a soft overshoot
-            sc = 0.94 + 0.06 * ease_back(p)
-            sprite = with_alpha(sprite.resize((round(sprite.width * sc), round(sprite.height * sc)), Image.BILINEAR), ease_out(clamp01(p * 1.7)))
-        sx = x - M + ((w + 2 * M) - sprite.width) // 2 + int(220 * (1 - ease_out(p)))
-        sy = y - M + ((h + 2 * M) - sprite.height) // 2 + int(60 * (1 - ease_out(p)))
-        out.alpha_composite(sprite, (sx, sy)) if sx >= 0 and sy >= 0 else out.paste(sprite, (sx, sy), sprite)
+        out.alpha_composite(sprite, (x - M, y - M))
         if self.checks:
             draw_checklist(out, self.checks, t, 0.35, y + h / 2 - len(self.checks) * LIST_DY / 2)
         if self.checks:  # narrower card: captions sit on the background below it, not over the app (team feedback 12/2026)
@@ -269,10 +299,14 @@ class Scene:
 
 
 def blend(bg, layer, scale=1.0, blur=0.0, alpha=1.0, dy=0, dx=0):
-    if scale != 1.0 or dy or dx:
+    if scale != 1.0:
         s = layer.resize((round(W * scale), round(H * scale)), Image.BILINEAR)
         layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        layer.paste(s, ((W - s.width) // 2 + int(dx), (H - s.height) // 2 + int(dy)))
+        layer.paste(s, ((W - s.width) // 2, (H - s.height) // 2))
+    if dy or dx:
+        moved = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        moved.paste(layer, (int(dx), int(dy)))
+        layer = moved
     if blur > 0.3:
         layer = layer.filter(ImageFilter.GaussianBlur(blur))
     if alpha < 1:
@@ -288,21 +322,31 @@ def main():
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", tmp], stdin=subprocess.PIPE)
     base = Image.new("RGBA", (W, H), BG + (255,))
+    total = max((s.step[1] for s in scenes if s.step), default=0)
     for si, sc in enumerate(scenes):
         nxt = scenes[si + 1] if si + 1 < len(scenes) else None
         end = sc.n - (fade if nxt else 0)
         for i in range(fade if si else 0, end):
             frame = base.copy()
             blend(frame, sc.layer(i))
+            if sc.step:
+                draw_rail(frame, sc.step[0], total)
             enc.stdin.write(frame.convert("RGB").tobytes())
         if nxt:
             for f in range(fade):
-                p = (f + 1) / (fade + 1)
-                e = p * p * (3 - 2 * p)
+                e = push_ease((f + 1) / (fade + 1))
                 frame = base.copy()
-                # The old scene lifts away, shrinking and blurring; the new one runs its own entrance underneath.
-                blend(frame, sc.layer(end + f), scale=1 - 0.08 * e, blur=14 * e, alpha=1 - e, dx=-240 * e, dy=-30 * e)
-                blend(frame, nxt.layer(f))
+                # Vertical push: the old scene leaves upwards, the next one comes from below. Between two steps the
+                # rail stays and its line runs on; next to a full-screen graphic it travels with the step's slide.
+                old, new, a, b = sc.layer(end + f), nxt.layer(f), sc.step, nxt.step
+                if a and not b:
+                    draw_rail(old, a[0], total)
+                if b and not a:
+                    draw_rail(new, b[0], total)
+                blend(frame, old, dy=-H * e)
+                blend(frame, new, dy=H * (1 - e))
+                if a and b:
+                    draw_rail(frame, a[0] + (b[0] - a[0]) * e, total)
                 enc.stdin.write(frame.convert("RGB").tobytes())
         print(f"[compose] {os.path.basename(sc.dir)}", flush=True)
     starts, t = [], 0.0
