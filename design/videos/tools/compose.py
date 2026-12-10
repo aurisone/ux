@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Card-style compositor: the recorded app in a rounded card on the brand background, an auto-zoom camera that
-follows the focus marks of the take (rings, hovers, clicks), a progress rail on the left (one dot per step,
-the line fills up to the current step; a graphic opening a step sits in the card), the scene title top-left, an optional checklist beside the card, karaoke
+follows the focus marks of the take (rings, hovers, clicks), a progress rail on the left (the current step's number level with the
+title and travelling with it, the steps to come waiting below; a graphic opening a step sits in the card), the scene title top-left, an optional checklist beside the card, karaoke
 captions, and a vertical push between scenes (the old scene leaves upwards, the next one comes from below).
 Scene metadata (title, step, checklist, bleed) comes from SCENE_DIR/style.json when present (written by the film
 build from the scene code), else from take.json.
@@ -175,45 +175,44 @@ def title_sprite(title):
     return img
 
 
-_rails = {}
+TITLE_Y = 76  # vertical centre of the scene title
 
 
-def rail(pos, total):
-    """Progress rail at step pos (fractional while moving between steps): every step a numbered dot, the line filled
-    up to the current one, done dots navy, the current one larger with a halo, "n / N" below. Drawn at 2x, cached."""
-    key = (round(pos, 3), total)
-    if key in _rails:
-        return _rails[key]
+def rail_y(k, i, total):
+    """Dot of step k (1-based) while step i is current: the current one level with the title, earlier ones gone up
+    with their scenes, the ones still to come waiting in their places on the rail."""
+    if k < i:
+        return TITLE_Y - (i - k) * H
+    return TITLE_Y if k == i else RAIL_TOP + (RAIL_BOTTOM - RAIL_TOP) * (k - 1) / (total - 1)
+
+
+def draw_rail(frame, a, b, e, total, done_in_step=1.0):
+    """Progress rail moving from step a to step b (e = 0..1): the number travels with the title, the line runs only
+    from the first step to the last; within a step it fills towards the next dot as the step plays (done_in_step).
+    Drawn at 2x for smooth circles."""
     S, pad = 2, 60
-    top, bottom = RAIL_TOP - pad, RAIL_BOTTOM + 90
-    img = Image.new("RGBA", (2 * pad * S, (bottom - top) * S), (0, 0, 0, 0))
+    pos = a + (b - a) * e
+    ys = [(rail_y(k, a, total) + (rail_y(k, b, total) - rail_y(k, a, total)) * e) * S for k in range(1, total + 1)]
+    img = Image.new("RGBA", (2 * pad * S, H * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     cx = pad * S
-    ys = [((RAIL_TOP + (RAIL_BOTTOM - RAIL_TOP) * k / (total - 1)) - top) * S for k in range(total)]
+    cur = ys[b - 1] if a != b else ys[a - 1] + (ys[min(a, total - 1)] - ys[a - 1]) * done_in_step
     d.line([(cx, ys[0]), (cx, ys[-1])], fill=NAVY + (70,), width=3 * S)
-    fill_y = ys[0] + (ys[-1] - ys[0]) * clamp01((pos - 1) / (total - 1))
-    d.line([(cx, ys[0]), (cx, fill_y)], fill=NAVY + (255,), width=5 * S)
+    d.line([(cx, ys[0]), (cx, cur)], fill=NAVY + (255,), width=5 * S)
     for k, y in enumerate(ys, 1):
+        if not -60 * S < y < (H + 60) * S:
+            continue
         done = clamp01(pos - k + 1)
         near = clamp01(1 - abs(pos - k))
         r = DOT_R * S * (1 + 0.3 * near)
         if near > 0:
             h = r + 9 * S
             d.ellipse((cx - h, y - h, cx + h, y + h), fill=BEIGE + (int(150 * near),))
-        mix = lambda a, b: tuple(int(p + (q - p) * done) for p, q in zip(a, b))
+        mix = lambda p, q: tuple(int(u + (v - u) * done) for u, v in zip(p, q))
         d.ellipse((cx - r, y - r, cx + r, y + r), fill=mix(BEIGE, NAVY) + (255,), outline=NAVY + (255,), width=2 * S)
-        f = font("Medium", int(20 * S * (1 + 0.3 * near)))
-        d.text((cx, y), str(k), font=f, fill=mix(NAVY, BEIGE) + (255,), anchor="mm")
-    label = f"{min(total, max(1, round(pos)))} / {total}"
-    d.text((cx, ys[-1] + 62 * S), label, font=font("Medium", 24 * S), fill=NAVY + (255,), anchor="mm")
-    img = img.resize((img.width // S, img.height // S), Image.LANCZOS)
-    _rails[key] = (img, (RAIL_X - pad, top))
-    return _rails[key]
-
-
-def draw_rail(frame, pos, total):
-    img, at = rail(pos, total)
-    frame.alpha_composite(img, at)
+        d.text((cx, y), str(k), font=font("Medium", int(20 * S * (1 + 0.3 * near))), fill=mix(NAVY, BEIGE) + (255,), anchor="mm")
+    d.text((cx, (H - 42) * S), f"{min(total, max(1, round(pos)))} / {total}", font=font("Medium", 24 * S), fill=NAVY + (255,), anchor="mm")
+    frame.alpha_composite(img.resize((img.width // S, H), Image.LANCZOS), (RAIL_X - pad, 0))
 
 
 def draw_checklist(layer, items, t, t0, top):
@@ -323,6 +322,12 @@ def main():
                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", tmp], stdin=subprocess.PIPE)
     base = Image.new("RGBA", (W, H), BG + (255,))
     total = max((s.step[1] for s in scenes if s.step), default=0)
+    step_frames, offset = {}, []  # a step can span a graphic and the app scene it opens
+    for s in scenes:
+        offset.append(step_frames.get(s.step and s.step[0], 0))
+        if s.step:
+            step_frames[s.step[0]] = offset[-1] + s.n
+    played = lambda si, i: (offset[si] + i) / step_frames[scenes[si].step[0]]
     for si, sc in enumerate(scenes):
         nxt = scenes[si + 1] if si + 1 < len(scenes) else None
         end = sc.n - (fade if nxt else 0)
@@ -330,7 +335,7 @@ def main():
             frame = base.copy()
             blend(frame, sc.layer(i))
             if sc.step:
-                draw_rail(frame, sc.step[0], total)
+                draw_rail(frame, sc.step[0], sc.step[0], 0, total, played(si, i))
             enc.stdin.write(frame.convert("RGB").tobytes())
         if nxt:
             for f in range(fade):
@@ -342,17 +347,17 @@ def main():
                 if a and a == b:  # a graphic opening the step, then the app: same slide, the content dissolves
                     blend(frame, old)
                     blend(frame, new, alpha=e)
-                    draw_rail(frame, a[0], total)
+                    draw_rail(frame, a[0], a[0], 0, total, played(si + 1, f))
                     enc.stdin.write(frame.convert("RGB").tobytes())
                     continue
                 if a and not b:
-                    draw_rail(old, a[0], total)
+                    draw_rail(old, a[0], a[0], 0, total)
                 if b and not a:
-                    draw_rail(new, b[0], total)
+                    draw_rail(new, b[0], b[0], 0, total, played(si + 1, f))
                 blend(frame, old, dy=-H * e)
                 blend(frame, new, dy=H * (1 - e))
                 if a and b:
-                    draw_rail(frame, a[0] + (b[0] - a[0]) * e, total)
+                    draw_rail(frame, a[0], b[0], e, total)
                 enc.stdin.write(frame.convert("RGB").tobytes())
         print(f"[compose] {os.path.basename(sc.dir)}", flush=True)
     starts, t = [], 0.0
