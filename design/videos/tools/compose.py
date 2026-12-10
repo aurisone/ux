@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Card-style compositor: the recorded app in a rounded card on the brand background, an auto-zoom camera that
 follows the focus marks of the take (rings, hovers, clicks), a progress rail on the left (one dot per step,
-the line fills up to the current step), the scene title top-left, an optional checklist beside the card, karaoke
+the line fills up to the current step; a graphic opening a step sits in the card), the scene title top-left, an optional checklist beside the card, karaoke
 captions, and a vertical push between scenes (the old scene leaves upwards, the next one comes from below).
 Scene metadata (title, step, checklist, bleed) comes from SCENE_DIR/style.json when present (written by the film
 build from the scene code), else from take.json.
@@ -339,6 +339,12 @@ def main():
                 # Vertical push: the old scene leaves upwards, the next one comes from below. Between two steps the
                 # rail stays and its line runs on; next to a full-screen graphic it travels with the step's slide.
                 old, new, a, b = sc.layer(end + f), nxt.layer(f), sc.step, nxt.step
+                if a and a == b:  # a graphic opening the step, then the app: same slide, the content dissolves
+                    blend(frame, old)
+                    blend(frame, new, alpha=e)
+                    draw_rail(frame, a[0], total)
+                    enc.stdin.write(frame.convert("RGB").tobytes())
+                    continue
                 if a and not b:
                     draw_rail(old, a[0], total)
                 if b and not a:

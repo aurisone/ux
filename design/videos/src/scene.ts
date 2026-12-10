@@ -38,6 +38,8 @@ export interface Scene {
   passkey?: boolean;
   /** Off camera, after sign-in and before `start` opens: stills, served pages, replayed writes. */
   prepare?: (stage: Stage) => Promise<void>;
+  /** Card style: a graphic shown in the card as the opening of this step scene (its title and step number). */
+  opens?: Scene;
   /** Hide the cursor for the whole scene (title cards). */
   noCursor?: boolean;
   /** Do not sign in to the app (a scene of another site, e.g. Notion or a dashboard). */

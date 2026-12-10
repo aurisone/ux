@@ -10,9 +10,21 @@ import { kdoCo, triKroky, vstupy, vyzva } from "../jak-funguje-auris-one/grafika
 
 /**
  * Onboarding film for new users (TASK-3169). Scene 02 needs a fresh account: the first-run dialog shows once.
- * Animated graphics from "Jak funguje Auris One" sit between the app scenes (team feedback 12/2026: the approved v2 had them).
+ * Animated graphics from "Jak funguje Auris One" open the steps they explain (team feedback 12/2026).
  */
 export const video: Video = {
   title: "Jak začít s Auris One",
-  scenes: [uvod, prvniSpusteni, triKroky, novaNavsteva, vstupy, rozhovor, kdoCo, zprava, exportScene, coDal, vyzva],
+  scenes: [
+    uvod,
+    prvniSpusteni,
+    { ...triKroky, opens: novaNavsteva },
+    novaNavsteva,
+    { ...vstupy, opens: rozhovor },
+    rozhovor,
+    { ...kdoCo, opens: zprava },
+    zprava,
+    exportScene,
+    coDal,
+    vyzva,
+  ],
 };
