@@ -42,6 +42,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .it[aria-current=page]{background:var(--lav);font-weight:500}
 .it .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sub{margin:2px 0 4px 15px;padding-left:9px;border-left:1px solid var(--bord)}
+.sub .it{padding:5px 8px;min-height:30px}
 .gl{font-size:12px;font-weight:500;color:var(--navy-l);padding:14px 8px 4px}
 .more{color:var(--muted);font-size:13px}
 .more .ico{width:14px;height:14px}
@@ -89,6 +91,7 @@ aside.log code{font-size:12px;overflow-wrap:anywhere}
     <button data-h="680">Notebook 680 px</button>
   </span></div>
   <label class="chk"><input type="checkbox" id="cnt" checked> Počet návštěv v odkazu</label>
+  <label class="chk"><input type="checkbox" id="sub"> Jako podpoložka Návštěv (bez nadpisu)</label>
 </div>
 <div class="stage">
   <div class="win" id="win">
@@ -118,9 +121,9 @@ const P=['Kopecký Jan','Marešová Eva','Vondráček Pavel','Horáková Jana','
 const T=['Kontrolní vyšetření','Vstupní vyšetření','Dispenzarizace','Akutní návštěva']
 const now=new Date(2026,11,10,11,20)
 const V=[];{let d=new Date(now),k=0;while(V.length<46){d=new Date(d-(25+(k*37)%55)*6e4);if(d.getHours()<7||(d.getHours()==7&&d.getMinutes()<30)){d.setDate(d.getDate()-1);while([0,6].includes(d.getDay()))d.setDate(d.getDate()-1);d.setHours(15,40,0,0);continue}const i=V.length,unnamed=i%9==4;V.push({id:2000-i,name:unnamed?`Návštěva ${d.getDate()}. ${d.getMonth()+1}. ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`:P[i%P.length],type:T[i%T.length],d:new Date(d),exp:i%3!=1});k++}}
-const S={v:'dnes',h:900,cnt:true,exp:false,view:{k:'visit',id:V[0].id},q:''}
+const S={v:'dnes',h:900,cnt:true,sub:false,exp:false,view:{k:'visit',id:V[0].id},q:''}
 try{Object.assign(S,JSON.parse(localStorage.getItem('tsk3528')||'{}'),{view:{k:'visit',id:V[0].id},q:'',exp:false})}catch(e){}
-const save=()=>{try{localStorage.setItem('tsk3528',JSON.stringify({v:S.v,h:S.h,cnt:S.cnt}))}catch(e){}}
+const save=()=>{try{localStorage.setItem('tsk3528',JSON.stringify({v:S.v,h:S.h,cnt:S.cnt,sub:S.sub}))}catch(e){}}
 const log=(name,attrs)=>{const li=document.createElement('li');li.innerHTML=`<code>${esc(name)}</code>${attrs?` <code>${esc(JSON.stringify(attrs))}</code>`:''}`;$log.prepend(li)}
 const $=id=>document.getElementById(id),$side=$('side'),$main=$('main'),$log=$('log'),$win=$('win')
 const dayLbl=d=>{const a=new Date(now);a.setHours(0,0,0,0);const b=new Date(d);b.setHours(0,0,0,0);const n=Math.round((a-b)/864e5);return n==0?'Dnes':n==1?'Včera':`${d.getDate()}. ${d.getMonth()+1}. ${d.getFullYear()}`}
@@ -130,10 +133,11 @@ function side(){
   const cur=S.view.k=='visit'?S.view.id:null
   let h=`<div class="logo">Auris</div><div class="team"><span>Moje návštěvy</span>${ic('down')}</div><div class="nv"><span>Nová návštěva</span><i>${ic('down')}</i></div><div class="sep"></div>`
   h+=`<button class="it" data-go="all" ${S.view.k=='all'?'aria-current="page"':''}>${ic('home')}<span class="t">Návštěvy</span></button>`
-  h+=`<div class="gl">Poslední návštěvy</div>`
+  h+=S.sub?'<div class="sub" role="group" aria-label="Poslední návštěvy">':`<div class="gl">Poslední návštěvy</div>`
   h+=V.slice(0,n).map((v,i)=>`<button class="it" data-visit="${v.id}" data-order="${i+1}" ${cur==v.id?'aria-current="page"':''} title="${esc(v.name)}"><span class="t">${esc(v.name)}</span></button>`).join('')
   if(S.v=='b'&&!S.exp)h+=`<button class="it more" data-more>${ic('down')}<span class="t">Zobrazit další</span></button>`
   if(S.v!='dnes')h+=`<button class="it all" data-go="all" data-src="recent">${ic('arr')}<span class="t">Zobrazit vše</span>${S.cnt?`<span class="cnt">${V.length}</span>`:''}</button>`
+  if(S.sub)h+='</div>'
   h+=`<div class="bottom">${[['tpl','Šablony'],['plug','Integrace'],['help','Nápověda'],['mail','Kontaktujte nás']].map(([i,t])=>`<button class="it">${ic(i)}<span class="t">${t}</span></button>`).join('')}</div>`
   $side.innerHTML=h
 }
@@ -154,13 +158,14 @@ function main(){
 function render(){
   for(const b of document.querySelectorAll('#var button'))b.setAttribute('aria-pressed',b.dataset.v==S.v)
   for(const b of document.querySelectorAll('#h button'))b.setAttribute('aria-pressed',b.dataset.h==S.h)
-  $('cnt').checked=S.cnt
+  $('cnt').checked=S.cnt;$('sub').checked=S.sub
   $win.style.height=S.h+'px'
   side();main()
 }
 $('var').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.v=b.dataset.v;S.exp=false;save();render()})
 $('h').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.h=+b.dataset.h;save();render()})
 $('cnt').addEventListener('change',e=>{S.cnt=e.target.checked;save();render()})
+$('sub').addEventListener('change',e=>{S.sub=e.target.checked;save();render()})
 $win.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return
   if(b.dataset.more!==undefined){S.exp=true;log('Recent Visits Expanded');render();return}

@@ -21,3 +21,8 @@ odjedou pod okraj a panel se musí scrollovat.
 Panel vpravo vypisuje události, které by aplikace poslala. Dnes existuje jen
 `Recent Visit Menu Clicked {order}`; navržené nové: `Recent Visits Show All Clicked {shown}` a
 `Recent Visits Expanded` (varianta B).
+
+## Podpoložka Návštěv
+
+Přepínač „Jako podpoložka Návštěv“ skryje nadpis „Poslední návštěvy“ a odsadí seznam pod položku
+Návštěvy s vodicí linkou vlevo (vzor shadcn `SidebarMenuSub`). Funguje se všemi variantami.
