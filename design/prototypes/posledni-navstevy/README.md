@@ -26,3 +26,10 @@ Panel vpravo vypisuje události, které by aplikace poslala. Dnes existuje jen
 
 Přepínač „Jako podpoložka Návštěv“ skryje nadpis „Poslední návštěvy“ a odsadí seznam pod položku
 Návštěvy s vodicí linkou vlevo (vzor shadcn `SidebarMenuSub`). Funguje se všemi variantami.
+
+## Auto: počet podle výšky
+
+Varianta „Auto“ zobrazí tolik posledních návštěv, kolik se vejde, aby panel nescrolloval
+(spodní odkazy zůstanou vidět). Minimum jsou 3 návštěvy, pod tím už se panel scrolluje.
+Přepočítá se při každé změně výšky okna (posuvník v liště prototypu). Pod seznamem je vždy
+„Zobrazit vše“. Orientačně: 680 px → 6 až 7 návštěv, 900 px → 12 až 15, 1100 px → 18 až 21.

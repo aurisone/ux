@@ -85,11 +85,12 @@ aside.log code{font-size:12px;overflow-wrap:anywhere}
     <button data-v="dnes">Dnes: 5</button>
     <button data-v="a">A: 10 + Zobrazit vše</button>
     <button data-v="b">B: 5 + Zobrazit další</button>
+    <button data-v="auto">Auto: podle výšky</button>
   </span></div>
   <div><span class="lbl">Výška okna</span><span class="seg" id="h">
     <button data-h="900">Monitor 900 px</button>
     <button data-h="680">Notebook 680 px</button>
-  </span></div>
+  </span> <input type="range" id="hr" min="480" max="1100" step="10" aria-label="Výška okna v pixelech"> <span id="hv" class="lbl"></span></div>
   <label class="chk"><input type="checkbox" id="cnt" checked> Počet návštěv v odkazu</label>
   <label class="chk"><input type="checkbox" id="sub"> Jako podpoložka Návštěv (bez nadpisu)</label>
 </div>
@@ -128,8 +129,23 @@ const log=(name,attrs)=>{const li=document.createElement('li');li.innerHTML=`<co
 const $=id=>document.getElementById(id),$side=$('side'),$main=$('main'),$log=$('log'),$win=$('win')
 const dayLbl=d=>{const a=new Date(now);a.setHours(0,0,0,0);const b=new Date(d);b.setHours(0,0,0,0);const n=Math.round((a-b)/864e5);return n==0?'Dnes':n==1?'Včera':`${d.getDate()}. ${d.getMonth()+1}. ${d.getFullYear()}`}
 const tm=d=>`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`
+const MIN_AUTO=3
+let autoMeasured=null
+function autoN(){return autoMeasured??MIN_AUTO}
+function measure(){
+  if(S.v!='auto')return
+  autoMeasured=0;side()
+  const sc=$side,bt=sc.querySelector('.bottom');bt.style.marginTop='0'
+  const used=bt.getBoundingClientRect().bottom-sc.getBoundingClientRect().top+sc.scrollTop+8
+  const free=sc.clientHeight-used
+  bt.style.marginTop=''
+  const one=sc.querySelector('[data-go=all]').offsetHeight
+  autoMeasured=Math.max(MIN_AUTO,Math.min(V.length,Math.floor(free/one)+2))
+  side()
+  while(autoMeasured>MIN_AUTO&&sc.scrollHeight>sc.clientHeight+1){autoMeasured--;side()}
+}
 function side(){
-  const n=S.v=='a'||(S.v=='b'&&S.exp)?10:5
+  const n=S.v=='auto'?autoN():S.v=='a'||(S.v=='b'&&S.exp)?10:5
   const cur=S.view.k=='visit'?S.view.id:null
   let h=`<div class="logo">Auris</div><div class="team"><span>Moje návštěvy</span>${ic('down')}</div><div class="nv"><span>Nová návštěva</span><i>${ic('down')}</i></div><div class="sep"></div>`
   h+=`<button class="it" data-go="all" ${S.view.k=='all'?'aria-current="page"':''}>${ic('home')}<span class="t">Návštěvy</span></button>`
@@ -159,11 +175,13 @@ function render(){
   for(const b of document.querySelectorAll('#var button'))b.setAttribute('aria-pressed',b.dataset.v==S.v)
   for(const b of document.querySelectorAll('#h button'))b.setAttribute('aria-pressed',b.dataset.h==S.h)
   $('cnt').checked=S.cnt;$('sub').checked=S.sub
-  $win.style.height=S.h+'px'
-  side();main()
+  $win.style.height=S.h+'px';$('hr').value=S.h;$('hv').textContent=S.h+' px'
+  side();measure();main()
 }
 $('var').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.v=b.dataset.v;S.exp=false;save();render()})
 $('h').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.h=+b.dataset.h;save();render()})
+$('hr').addEventListener('input',e=>{S.h=+e.target.value;save();render()})
+const ro=new ResizeObserver(()=>{if(S.v=='auto'){measure()}});ro.observe($side)
 $('cnt').addEventListener('change',e=>{S.cnt=e.target.checked;save();render()})
 $('sub').addEventListener('change',e=>{S.sub=e.target.checked;save();render()})
 $win.addEventListener('click',e=>{
@@ -171,7 +189,7 @@ $win.addEventListener('click',e=>{
   if(b.dataset.more!==undefined){S.exp=true;log('Recent Visits Expanded');render();return}
   if(b.dataset.visit){const inMenu=!!b.closest('#side');S.view={k:'visit',id:+b.dataset.visit}
     if(inMenu)log('Recent Visit Menu Clicked',{order:b.dataset.order});render();return}
-  if(b.dataset.go=='all'){S.view={k:'all'};if(b.dataset.src)log('Recent Visits Show All Clicked',{shown:S.v=='a'||S.exp?'10':'5'});render()}
+  if(b.dataset.go=='all'){S.view={k:'all'};if(b.dataset.src)log('Recent Visits Show All Clicked',{shown:String($side.querySelectorAll('[data-order]').length)});render()}
 })
 $main.addEventListener('input',e=>{if(e.target.id!='q')return;S.q=e.target.value;const pos=e.target.selectionStart;main();const q=$('q');q.focus();q.setSelectionRange(pos,pos)})
 render()
