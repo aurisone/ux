@@ -43,7 +43,7 @@
     "lines": [
       [
         "doctor",
-        "Hogy érzi magát ma, Novotná asszony?"
+        "Hogy érzi magát ma, Kovács asszony?"
       ],
       [
         "patient",
@@ -69,7 +69,7 @@
   "report": [
     {
       "title": "Anamnézis",
-      "html": "<p><strong>Kórelőzmény:</strong> hasnyálmirigytest-carcinoma, distalis pancreatectomia és splenectomia után (2024/10), recidíva 2025/01; 2-es típusú diabetes mellitus; hypertonia. Belgyógyászati osztályon kezelték 2025. 02. 12–20.</p><p><strong>Gyógyszerek:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapin 15 mg 0-0-1.</p><p><strong>Allergia:</strong> nem ismert.</p>"
+      "html": "<p><strong>Kórelőzmény:</strong> hasnyálmirigytest-carcinoma, distalis pancreatectomia és splenectomia után (2024/10), recidíva 2025/01; 2-es típusú diabetes mellitus; hypertonia. Belgyógyászati osztályon kezelték 2025. 02. 12–20.</p><p><strong>Gyógyszerek:</strong> Meforal 500 mg 1-0-1, Coverex 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapin 15 mg 0-0-1.</p><p><strong>Allergia:</strong> nem ismert.</p>"
     },
     {
       "title": "Szubj.",
@@ -85,7 +85,7 @@
     },
     {
       "title": "Terápia és javaslat",
-      "html": "<p>Erősödő köhögés: kivizsgálás, mellkasröntgen megfontolandó. Hátfájás: a fájdalomcsillapítás felülvizsgálata és módosítása. Fáradtság: a mirtazapinnal való összefüggés mérlegelése, szükség esetén dózismódosítás. Alacsonyabb vérnyomás vérnyomáscsökkentő kezelés mellett: követendő.</p><p>Kontroll a háziorvosnál 2 héten belül a zárójelentés szerint, a köhögés vagy a fájdalom romlása esetén korábban.</p><p>Gyógyszerek: Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapin 15 mg 0-0-1.</p>"
+      "html": "<p>Erősödő köhögés: kivizsgálás, mellkasröntgen megfontolandó. Hátfájás: a fájdalomcsillapítás felülvizsgálata és módosítása. Fáradtság: a mirtazapinnal való összefüggés mérlegelése, szükség esetén dózismódosítás. Alacsonyabb vérnyomás vérnyomáscsökkentő kezelés mellett: követendő.</p><p>Kontroll a háziorvosnál 2 héten belül a zárójelentés szerint, a köhögés vagy a fájdalom romlása esetén korábban.</p><p>Gyógyszerek: Meforal 500 mg 1-0-1, Coverex 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25 000 1-1-1, Mirtazapin 15 mg 0-0-1.</p>"
     }
   ],
   "doc": {
@@ -100,7 +100,7 @@
     "rows": [
       [
         "Beteg",
-        "NOVOTNÁ Marie"
+        "KOVÁCS Mária"
       ],
       [
         "Születési dátum",
@@ -120,7 +120,7 @@
       ],
       [
         "Kezelőorvos",
-        "Dr. J. Šafanda"
+        "Dr. Nagy János"
       ]
     ],
     "sections": [
@@ -148,8 +148,8 @@
       [
         "Gyógyszerek elbocsátáskor",
         [
-          "Siofor 500 mg 1-0-1",
-          "Prestarium 5 mg 1-0-0",
+          "Meforal 500 mg 1-0-1",
+          "Coverex 5 mg 1-0-0",
           "Controloc 40 mg 1-0-0",
           "Kreon 25 000 1-1-1",
           "Mirtazapin 15 mg 0-0-1"
@@ -165,8 +165,8 @@
       "Belgyógyászati Klinika",
       "Intézményazonosító 01234567"
     ],
-    "scribble": "J. Šafanda",
-    "signature": "Dr. Šafanda Jan, kezelőorvos",
+    "scribble": "Nagy J.",
+    "signature": "Dr. Nagy János, kezelőorvos",
     "footer": "Nyomtatva: 2025. 02. 20., 10:42",
     "page": "1/1. oldal"
   },

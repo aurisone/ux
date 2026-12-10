@@ -13,7 +13,7 @@
     "lines": [
       [
         "doctor",
-        "How are you feeling today, Mrs. Novotná?"
+        "How are you feeling today, Mrs. Thompson?"
       ],
       [
         "patient",
@@ -39,7 +39,7 @@
   "report": [
     {
       "title": "History",
-      "html": "<p><strong>PMH:</strong> carcinoma of the pancreatic body, s/p distal pancreatectomy and splenectomy (10/2024), relapse 01/2025; type 2 diabetes mellitus; arterial hypertension. Hospitalised at the internal medicine department 12–20 Feb 2025.</p><p><strong>Medication:</strong> Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25,000 1-1-1, Mirtazapine 15 mg 0-0-1.</p><p><strong>Allergies:</strong> none known.</p>"
+      "html": "<p><strong>PMH:</strong> carcinoma of the pancreatic body, s/p distal pancreatectomy and splenectomy (10/2024), relapse 01/2025; type 2 diabetes mellitus; arterial hypertension. Hospitalised at the internal medicine department 12–20 Feb 2025.</p><p><strong>Medication:</strong> Metformin 500 mg 1-0-1, Perindopril 5 mg 1-0-0, Pantoprazole 40 mg 1-0-0, Creon 25,000 1-1-1, Mirtazapine 15 mg 0-0-1.</p><p><strong>Allergies:</strong> none known.</p>"
     },
     {
       "title": "Subj.",
@@ -55,7 +55,7 @@
     },
     {
       "title": "Th. + Rec.",
-      "html": "<p>Worsening cough: investigate, consider a chest X-ray. Back pain: assess and adjust analgesia. Fatigue: consider a link to Mirtazapine, adjust the dose if needed. Lower BP on antihypertensive treatment: monitor.</p><p>Follow-up with the GP within 2 weeks as per the discharge report, sooner if the cough or pain gets worse.</p><p>Medication: Siofor 500 mg 1-0-1, Prestarium 5 mg 1-0-0, Controloc 40 mg 1-0-0, Kreon 25,000 1-1-1, Mirtazapine 15 mg 0-0-1.</p>"
+      "html": "<p>Worsening cough: investigate, consider a chest X-ray. Back pain: assess and adjust analgesia. Fatigue: consider a link to Mirtazapine, adjust the dose if needed. Lower BP on antihypertensive treatment: monitor.</p><p>Follow-up with the GP within 2 weeks as per the discharge report, sooner if the cough or pain gets worse.</p><p>Medication: Metformin 500 mg 1-0-1, Perindopril 5 mg 1-0-0, Pantoprazole 40 mg 1-0-0, Creon 25,000 1-1-1, Mirtazapine 15 mg 0-0-1.</p>"
     }
   ],
   "doc": {
@@ -63,14 +63,14 @@
     "hospital": "University Hospital",
     "department": "Department of Internal Medicine · Inpatient Ward B",
     "address": [
-      "12 Hospital Street",
-      "Tel. +420 222 111 000"
+      "12 Hospital Road, London",
+      "Tel. +44 20 7946 0000"
     ],
     "title": "DISCHARGE REPORT",
     "rows": [
       [
         "Patient",
-        "NOVOTNÁ Marie"
+        "THOMPSON Margaret"
       ],
       [
         "Date of birth",
@@ -85,12 +85,12 @@
         "20 Feb 2025"
       ],
       [
-        "Insurance",
-        "111"
+        "NHS number",
+        "943 476 5919"
       ],
       [
         "Attending",
-        "J. Šafanda, MD"
+        "Dr J. Harper"
       ]
     ],
     "sections": [
@@ -118,10 +118,10 @@
       [
         "Medication on discharge",
         [
-          "Siofor 500 mg 1-0-1",
-          "Prestarium 5 mg 1-0-0",
-          "Controloc 40 mg 1-0-0",
-          "Kreon 25,000 1-1-1",
+          "Metformin 500 mg 1-0-1",
+          "Perindopril 5 mg 1-0-0",
+          "Pantoprazole 40 mg 1-0-0",
+          "Creon 25,000 1-1-1",
           "Mirtazapine 15 mg 0-0-1"
         ]
       ],
@@ -133,10 +133,10 @@
     "stamp": [
       "University Hospital",
       "Dept. of Internal Medicine",
-      "ID 01234567"
+      "Trust ID RX101"
     ],
-    "scribble": "J. Šafanda",
-    "signature": "Jan Šafanda, MD, attending physician",
+    "scribble": "J. Harper",
+    "signature": "Dr James Harper, attending physician",
     "footer": "Printed 20 Feb 2025, 10:42",
     "page": "Page 1 of 1"
   },

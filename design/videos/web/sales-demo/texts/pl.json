@@ -43,7 +43,7 @@
     "lines": [
       [
         "doctor",
-        "Pani Novotná, jak się pani dziś czuje?"
+        "Pani Kowalska, jak się pani dziś czuje?"
       ],
       [
         "patient",
@@ -100,7 +100,7 @@
     "rows": [
       [
         "Pacjentka",
-        "NOVOTNÁ Marie"
+        "KOWALSKA Maria"
       ],
       [
         "Data urodzenia",
@@ -120,7 +120,7 @@
       ],
       [
         "Lekarz prowadzący",
-        "lek. J. Šafanda"
+        "lek. J. Nowak"
       ]
     ],
     "sections": [
@@ -165,8 +165,8 @@
       "Klinika Chorób Wewnętrznych",
       "REGON 012345678"
     ],
-    "scribble": "J. Šafanda",
-    "signature": "lek. Jan Šafanda, lekarz prowadzący",
+    "scribble": "J. Nowak",
+    "signature": "lek. Jan Nowak, lekarz prowadzący",
     "footer": "Wydrukowano 20.02.2025, 10:42",
     "page": "Strona 1 z 1"
   },
@@ -220,7 +220,7 @@
     ],
     [
       50.08,
-      "Auris One, Twój inteligentny asystent."
+      "Auris One, Twoja inteligentna asystentka."
     ]
   ],
   "voice": "Bz1e1clEKwgN71Vx7cxj"
