@@ -17,13 +17,16 @@ Forky jsou záměr. Starší verze se nepřepisují, slouží jako reference a A
 | V4    | reference           | Explicitní „Přegenerovat zprávu", split-button export, integrace, kebaby, lékový agent, `[DOPLNIT]`                                            |
 | V5    | reference           | Fork V4: editační chat v bočním panelu                                                                                                         |
 | V6    | reference / testováno | Fork V4: režim vstupů (karta nad composerem), popelničky, jednotné tinty vstupů, e-mail a tisk ve splitu, editor jako souvislý text, sekce Šablony, design tokeny, Geist |
-| V8    | **aktivní / koncept** | Fork V7: týmy a sdílení návštěv v týmu: přepínač prostoru nad „Nová návštěva“ (Moje návštěvy / týmy), návštěva patří tomu, pod kým vznikla, chip „V týmu …“ u konceptu, autor a tým v metadatech, kolegové vidí návštěvy týmu |
+| V10   | **aktivní / koncept** | Fork V9: nový editor zprávy podle dohod s Topáskem (TASK-3520, TASK-3136): celá zpráva je jedno editovatelné pole s bloky, výběr a šipky napříč sekcemi, sekce nejde smazat, režim úprav ve spodní liště (Zrušit / Uložit změny), stavové ikony úprav v hoveru, štítky Dodiktovat / Doplnit a vkládání přes @, kebab sekce na mobilu; sekční feedback jako režim anotací přes celou obrazovku (TASK-3519) místo karty pod sekcí |
+| V9    | **aktivní / koncept** | Fork V8: historie verzí ve vlastním okně (TASK-3283): na stránce návštěvy jen aktuální verze, starší verze v okně se seznamem a náhledem, „Kopírovat verzi N“ a „Obnovit jako aktuální“; sekční feedback (připomínka k sekci, nabídka po ruční úpravě) |
+| V8    | koncept | Fork V7: týmy a sdílení návštěv v týmu: přepínač prostoru nad „Nová návštěva“ (Moje návštěvy / týmy), návštěva patří tomu, pod kým vznikla, chip „V týmu …“ u konceptu, autor a tým v metadatech, kolegové vidí návštěvy týmu |
 | V7    | reference / testováno | Fork V6: zapracování 4 testů (TASK-2473) a připomínek z vývoje: verze jako kotva, skrývání sekcí, zastavení diktátu = provedení, caret provede i zapamatuje, ploché ⋯ menu, kódy jen s integrací, dialog „Nahrávat další návštěvu?", pojmenování z důvodu návštěvy |
 
 Publikované náhledy (privátní odkazy, sdílení přes Share menu):
 V1 `A2ZvoxpDxUCmNtnZkYmsyM`, V2 `27zkAmbiStW4i5SZhNdc2Y`, V3 `XZiSetPMdByX4oLkYEQAqA`,
 V4 `J4tFfQgav3dft5tX3wbS7Z`, V5 `93z47HfuiE9shUPNJ58RV1`, V6 `Loy5jEKbwyUaa8aLaaZAU1`,
-V7 `QHkrhDS5bGZLh8LFLU6F16`, V7 dark `NNDNmGhSyZ85d2dbXUitGL`, V8 `PjwWHxnDNmSHSas9yPZrfZ`
+V7 `QHkrhDS5bGZLh8LFLU6F16`, V7 dark `NNDNmGhSyZ85d2dbXUitGL`, V8 `PjwWHxnDNmSHSas9yPZrfZ`,
+V9 `3wzHVRxypXKwA8L2uf8gSN`, V9 dark `7AYAybi39vvqNwAq3WbEqs`, V10 `YLi1qDYBeCiVuH7y4SoYF7`
 (`https://claude.ai/artifact/<id>`).
 
 ## Spuštění
@@ -34,14 +37,14 @@ se neinstaluje.
 ```sh
 pnpm install
 pnpm exec vite --config design/prototypes/navstevy/harness/vite.config.mjs
-# http://localhost:5199/?v=v8   (v1 … v8, výchozí v8)
+# http://localhost:5199/?v=v10   (v1 … v10, výchozí v10)
 ```
 
 ## Build do jednoho HTML
 
 ```sh
-node design/prototypes/navstevy/harness/build.mjs v8
-# design/prototypes/navstevy/dist/auris-navstevy-v8.html (v7, v6 … stejně)
+node design/prototypes/navstevy/harness/build.mjs v9
+# design/prototypes/navstevy/dist/auris-navstevy-v9.html (v8, v7 … stejně)
 node design/prototypes/navstevy/harness/build.mjs v7 --theme=dark
 # design/prototypes/navstevy/dist/auris-navstevy-v7-dark.html (tmavý režim vynucený)
 ```
@@ -232,6 +235,100 @@ a přidat řádek do `EN`; chybějící klíč se zobrazí česky.
 - Neřešeno (otevřené otázky pro produkt): přesun hotové návštěvy do jiného týmu (⋯ menu
   „Přesunout do…“), sdílené šablony a integrace per tým, hledání napříč prostory, správa členů,
   co se stane s rozpracovaným záznamem při přepnutí (prototyp záznam nezastaví, jen přepne seznam).
+
+### V10 (8. 12. 2026, nový editor zprávy; koncept k porovnání s PR 1181, netestováno)
+
+Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, iniciativa Nový editor zprávy).
+
+- **Vizuálně jedno pole (Ondřej 8. 12.):** celá zpráva je jedno pole (`.report-sections--editor`)
+  bez rámečku a bez bílého pozadí; při hoveru a během úprav se jen podbarví bíle. Karta zprávy
+  při hoveru nemění barvu okraje. Nadpisy sekcí jsou řádky v textu, sekce nemají vlastní
+  podbarvení ani velké mezery.
+- **Sekční feedback jako režim anotací (TASK-3519, Ondřej 8. 12.):** karta pod sekcí a nabídka po
+  ruční úpravě z V9 jsou zrušené. Vstup: chip „Připomínky n“ vedle Vstupů a Historie, akce
+  „Připomínka k sekci“ v hoveru i v kebabu. `AnnotationWindow` zabere celou obrazovku jako okno
+  historie: zpráva vlevo jen ke čtení, panel připomínek vpravo (na mobilu pod ní). Označení textu
+  v jedné sekci ukáže bublinu „Přidat připomínku“; karta má citaci, štítek typu chyby (Formulace /
+  Věcná chyba / Závažná chyba / Jiné = cosmetic / factual / critical / other, jako Sections Feedback)
+  a popis vlastními slovy. Jde i připomínka k celé sekci a víc připomínek na sekci. Připomínky
+  se ukládají k verzi (`version.annotations`: `section`, `start`/`end` v prostém textu sekce,
+  `quote`, `category`, `comment`), zvýraznění v textu a karty se navzájem vybírají, jde je upravit
+  a smazat.
+- **Metadata zprávy:** jen chipy Vstupy, Historie a Připomínky a stav uložení (bez popisu verze).
+- **Jeden editor s bloky:** `.report-sections` je jediné `contentEditable` pole (`editorRef`), nadpisy
+  sekcí, karty feedbacku, kódy a skryté sekce jsou `contentEditable={false}`. Editovatelná jsou jen
+  těla `.section-body[data-sec-idx]`; `syncBodies` po každé změně porovná serializovaná těla s
+  výchozím stavem (`baseline`) a změněná pošle do `onDraftInput`. Klik rovnou edituje.
+- **Sekce nejde smazat, přidat ani přesunout:** `onEditorKeyDown` zachytí mazání, psaní, Enter, vložení
+  i vyjmutí přes víc sekcí (`deleteAcross`): smaže jen text, prázdná sekce dostane prázdný řádek.
+  Backspace na začátku sekce a Delete na konci jen přeskočí do sousední sekce, nadpis nesmaže.
+  Enter vkládá zalomení řádku (`insertLineBreak`), vložený text je vždy prostý.
+- **Navigace:** šipky jdou plynule přes sekce, Alt+↑/↓ skočí na začátek předchozí/další sekce,
+  Ctrl/Cmd+A označí celou zprávu napříč sekcemi a nic mimo ni. Escape zahodí neuložené úpravy.
+- **Bez toolbaru:** formátování jen v kontextové bublině po označení textu (v jedné sekci), přes víc
+  sekcí bublina nabídne jen Zobrazit zdroj.
+- **Hover sekce:** zvýraznění celé sekce a akce (připomínka, upravit hlasem, skrýt, kopírovat).
+  Na mobilu (≤ 768 px nebo bez hoveru) místo nich kebab `.sec-kebab` s akčním menu.
+- **Aplikované úpravy jako stavové ikony v hoveru:** `sectionMarks(history)` z historie verzí pozná
+  u každé sekce vygenerování AI a každou další změnu (ručně `UserPen`, hlasem `Mic` s pokynem,
+  obnovení `Undo2`). Verze nesou `editKind` (`manual` / `voice` / `restore`) a u hlasu `instruction`.
+  Trvalý odznak „AI“ u sekce zmizel.
+- **Verze v okně připomínek (Ondřej 8. 12.):** vlevo seznam verzí jako v historii (s počtem
+  připomínek), připomínky jdou dávat ke kterékoli verzi (`onSave(versionId, note)`). U sekcí změněných
+  oproti předchozí verzi je štítek „upraveno v této verzi“. Rozdíl po slovech (`wordDiff`, přidané
+  zeleně, odebrané přeškrtnuté) je v připomínkách i v historii vidět výchozí, chip ho skryje.
+  Připomínky jdou přidávat i nad rozdílem (pozice se počítají v textu nové verze, `visibleOffset`),
+  u každé úpravy je ikona „Okomentovat úpravu“, která jedním kliknutím založí připomínku s citací
+  změny (`change: {removed, added}`). Panel připomínek je stejný detail panel jako v Šablonách a
+  Integracích (`detail-panel` / `detail-inner`). Okno připomínek se možná později sloučí s historií.
+- **Úpravy hlasem** běží dál v panelu pokynu se štítkem sekce (`dictScope`).
+- **Režim úprav ve spodní liště (Ondřej 8. 12.):** kliknutím do zprávy se spodní lišta přepne
+  (`composerMode === "manual"`, stav `manualEdit`): „Upravujete zprávu“, štítek „Neuloženo“, Zrušit
+  a Uložit změny. Uloží i kliknutí mimo zprávu (`onEditorBlur` → `onEditorExit`). Zrušit i Esc
+  změny opravdu zahodí (`cancelManualEdit`, ref `manualCancelRef` zabrání uložení při blur).
+  Nahoře v metadatech zůstal jen zelený štítek „Uloženo“ (`savedInfo`).
+- **Tokeny:** místo `[DOPLNIT]` dva štítky Dodiktovat (režim pokynu) a Doplnit (označí štítek, psaní
+  ho nahradí). Znak @ otevře nabídku `TOKEN_ITEMS` (Doplnit, Dnešní datum), šipky + Enter vloží.
+- Nezapracováno: text před a za zprávou (dohoda „nepotřebuje úpravy hlasem a presety“) prototyp
+  zatím nemá.
+
+### V9 (4.–8. 12. 2026, historie verzí ve vlastním okně a sekční feedback; koncept, netestováno)
+
+- Problém z V7/V8 ([TASK-3283](https://app.notion.com/p/41eb730d8be48054a02ce5b1695a214b)): po
+  rozbalení „Zobrazit starší verze“ byly všechny verze pod sebou a nebylo jasné, že „Kopírovat“ v
+  liště kopíruje jen poslední verzi.
+- Na stránce návštěvy je teď vždy jen aktuální verze, takže „Kopírovat“ v liště jednoznačně kopíruje
+  ji. U aktuální zprávy se nezobrazuje číslo verze. Akce nad zprávou mají v metadatech pod názvem
+  jeden vzor (`meta-chip`) s ikonou, popiskem a počtem: „Vstupy“ (ikona složky jako přepínač v
+  produkci) a „Historie“ (hodiny zpět, jen když existuje starší verze). Druhý vstup do historie je
+  položka „Historie verzí“ s počtem v menu ⋮ návštěvy. Rozbalovač pod zprávou zmizel.
+- Okno historie (`HistoryWindow`) je přes celou obrazovku bez horní lišty. Vlevo panel verzí ve
+  stejném stylu jako seznam návštěv (`listpanel`, `visit-item`, `group-label`): nahoře „← Zpět na
+  poslední verzi“ (styl tlačítka „Nová návštěva“), pod tím „Historie verzí“ a položky „Verze N ·
+  aktuální“ s časem a původem. Vpravo nahoře křížek, uprostřed náhled vybrané verze jen pro čtení
+  (max. 860 px), dole plovoucí lišta akcí jako na stránce návštěvy (CTA dáváme dolů): sekundární
+  „Obnovit jako aktuální“, primární „Kopírovat verzi N“. Číslo verze v popisku řeší nejasnost, co se
+  kopíruje. Výchozí výběr je poslední starší verze.
+- Obnovení nic nepřepisuje: vznikne nová verze nahoře (kopie vybrané, původ „Upraveno lékařem“),
+  okno se zavře a toast řekne „Verze 1 je znovu aktuální jako verze 3“. Tím je vyřešený i bod
+  „obnovit starší verzi“ z backlogu V7.
+- Mobil: nahoře „Zpět na poslední verzi“ a křížek, pod tím vodorovný pruh verzí, dole lišta s
+  obnovením jako ikonou a „Kopírovat verzi N“ přes zbytek šířky. Escape okno zavře.
+- Výchozí motiv je světlý, ne podle systému; systémový a tmavý jdou zvolit v menu účtu,
+  `?theme=dark` a build `--theme=dark` dál vynutí tmavý.
+- Sekční feedback (8. 12., iniciativa „Historie a sekční feedback – nová vizualizace“): u každé
+  sekce aktuální zprávy je v liště akcí (na hover) bublina „Připomínka k sekci“. Otevře pod sekcí
+  kartu „Co je v sekci … špatně?“ se štítky Formulace / Věcná chyba / Závažná chyba / Jiné (odpovídají
+  kategoriím cosmetic / factual / critical / other v Sections Feedback), nepovinným komentářem s
+  upozorněním na údaje pacienta a akcemi Zrušit / Odeslat připomínku (Odeslat až po výběru štítku).
+  Po odeslání zůstane u názvu sekce tlumený štítek s kategorií (komentář v tooltipu) a toast.
+- Po ruční úpravě sekce se pod ní nabídne řádek „Upravili jste tuto sekci. Co v ní bylo špatně?“ se
+  stejnými štítky; klik otevře kartu s předvybranou kategorií, křížek nabídku zavře. Dnes sekční
+  feedback vzniká právě u ručních úprav.
+- Připomínka patří k verzi zprávy (jako „Report version“ v Sections Feedback), takže je vidět i v
+  okně historie u dané verze a nová verze začíná bez štítků.
+- Všechny úpravy podle Ondřejovy zpětné vazby 4. a 8. 12. Otevřené: porovnání dvou verzí (rozdíly)
+  prototyp neřeší.
 
 ## Kam dál
 
