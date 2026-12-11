@@ -7199,6 +7199,9 @@ textarea,input{font-family:inherit;color-scheme:light}
 .ai-badge{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-overline);font-weight:var(--fw-overline);color:var(--color-muted)}
 .section-head .sec-actions{margin-left:auto;display:inline-flex;align-items:center;gap:6px;opacity:0;transition:opacity var(--ease)}
 .section:hover .sec-actions,.section:focus-within .sec-actions,.sec-actions:focus-within{opacity:1}
+/* v10 (Ondřej 11. 12.): najetí na akce sekce obtáhne sekci, ke které patří */
+.section{transition:box-shadow var(--ease),background var(--ease)}
+.section:has(.sec-actions button:hover),.section:has(.sec-actions button:focus-visible),.section:has(.sec-kebab[aria-expanded="true"]),.section:has(.sec-hide[aria-expanded="true"]){border-radius:var(--r-md);box-shadow:0 0 0 6px var(--color-panel),0 0 0 7.5px var(--color-accent);background:var(--color-panel)}
 .sec-mic{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:none;background:var(--color-record-tint);color:var(--color-text);cursor:pointer;transition:background var(--ease)}
 .sec-mic:hover{background:var(--color-record-tint-hover)}
 .scope-chip{display:inline-flex;align-items:center;gap:4px;background:var(--color-action);color:var(--color-text);border-radius:var(--r-pill);padding:5px 6px 5px 11px;font-size:var(--fs-caption);font-weight:var(--fw-caption);white-space:nowrap;flex-shrink:0;margin-left:6px}
