@@ -2399,6 +2399,28 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
   const [selBubble, setSelBubble] = useState(null);
   /* v10: jeden editor */
   const editorRef = useRef(null);
+  /* v10 varianta D: sekce s kurzorem dostane třídu section--caret */
+  useEffect(() => {
+    if (!editable) return;
+    const onSel = () => {
+      const root = editorRef.current;
+      if (!root) return;
+      const sel = window.getSelection();
+      const n = sel && sel.anchorNode;
+      const el = n && (n.nodeType === 3 ? n.parentElement : n);
+      const sec = el && root.contains(el) && document.activeElement === root ? el.closest(".section") : null;
+      root.querySelectorAll(".section--caret").forEach((x) => x !== sec && x.classList.remove("section--caret"));
+      if (sec) sec.classList.add("section--caret");
+    };
+    document.addEventListener("selectionchange", onSel);
+    const root = editorRef.current;
+    const clear = () => setTimeout(onSel, 0);
+    root?.addEventListener("blur", clear);
+    return () => {
+      document.removeEventListener("selectionchange", onSel);
+      root?.removeEventListener("blur", clear);
+    };
+  }, [editable]);
   const [tokenMenu, setTokenMenu] = useState(null);
   const [kebab, setKebab] = useState(null);
   const marks = useMemo(() => (isNewest ? sectionMarks(history) : {}), [history, isNewest]);
@@ -4023,6 +4045,16 @@ export default function AurisPrototype() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
   const theme = themePref === "system" ? (systemDark ? "dark" : "light") : themePref;
+  /* v10 (Ondřej 11. 12.): varianty vzhledu vygenerované zprávy, přepínač jen v prototypu (menu účtu) */
+  const [reportLook, setReportLook] = useState(
+    () => new URLSearchParams(window.location.search).get("look") || localStorage.getItem("auris-v10-look") || "outline"
+  );
+  useEffect(() => {
+    document.documentElement.dataset.look = reportLook;
+    try {
+      localStorage.setItem("auris-v10-look", reportLook);
+    } catch (e) {}
+  }, [reportLook]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = LANG;
@@ -6026,6 +6058,18 @@ export default function AurisPrototype() {
                   </button>
                 ))}
                 <div className="popover-div" />
+                <div className="account-menu-label">{tx("Zpráva (varianta prototypu)")}</div>
+                {[
+                  ["field", tx("A · Pole, bez obtažení sekce")],
+                  ["outline", tx("B · Pole s obtažením sekce")],
+                  ["card", tx("C · Bílá karta, obtažení u akcí")],
+                  ["active", tx("D · Bílá karta, aktivní sekce")],
+                ].map(([k, label]) => (
+                  <button key={k} className="popover-item" role="menuitemradio" aria-checked={reportLook === k} onClick={() => setReportLook(k)}>
+                    {reportLook === k ? <Check size={14} /> : <span className="account-menu-gap" />} {label}
+                  </button>
+                ))}
+                <div className="popover-div" />
                 <div className="account-menu-label">{tx("Jazyk")}</div>
                 {[
                   ["cs", "Čeština"],
@@ -7201,7 +7245,13 @@ textarea,input{font-family:inherit;color-scheme:light}
 .section:hover .sec-actions,.section:focus-within .sec-actions,.sec-actions:focus-within{opacity:1}
 /* v10 (Ondřej 11. 12.): najetí na akce sekce obtáhne sekci, ke které patří */
 .section{transition:box-shadow var(--ease),background var(--ease)}
-.section:has(.sec-actions button:hover),.section:has(.sec-actions button:focus-visible),.section:has(.sec-kebab[aria-expanded="true"]),.section:has(.sec-hide[aria-expanded="true"]){border-radius:var(--r-md);box-shadow:0 0 0 6px var(--color-panel),0 0 0 7.5px var(--color-accent);background:var(--color-panel)}
+html:not([data-look="field"]) .section:has(.sec-actions button:hover),html:not([data-look="field"]) .section:has(.sec-actions button:focus-visible),html:not([data-look="field"]) .section:has(.sec-kebab[aria-expanded="true"]),html:not([data-look="field"]) .section:has(.sec-hide[aria-expanded="true"]){border-radius:var(--r-md);box-shadow:0 0 0 6px var(--color-panel),0 0 0 7.5px var(--color-accent);background:var(--color-panel)}
+/* C a D: celá karta zprávy bílá, pole při hoveru ani úpravách nemění pozadí */
+html[data-look="card"] .report-card--live,html[data-look="active"] .report-card--live{background:var(--color-panel)}
+html[data-look="card"] .report-card--live .report-sections--editor,html[data-look="active"] .report-card--live .report-sections--editor{background:transparent}
+/* D: sekce s kurzorem je jemně podbarvená a má linku vlevo, ať je jasné, k čemu se akce vztahují */
+html[data-look="active"] .report-card--live .section--caret{border-radius:var(--r-md);background:var(--color-subtle);box-shadow:0 0 0 6px var(--color-subtle),-9px 0 0 0 var(--color-accent)}
+html[data-look="active"] .report-card--live .section--caret .sec-actions{opacity:1}
 .sec-mic{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:none;background:var(--color-record-tint);color:var(--color-text);cursor:pointer;transition:background var(--ease)}
 .sec-mic:hover{background:var(--color-record-tint-hover)}
 .scope-chip{display:inline-flex;align-items:center;gap:4px;background:var(--color-action);color:var(--color-text);border-radius:var(--r-pill);padding:5px 6px 5px 11px;font-size:var(--fs-caption);font-weight:var(--fw-caption);white-space:nowrap;flex-shrink:0;margin-left:6px}
