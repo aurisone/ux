@@ -281,12 +281,9 @@ Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, 
   u každé úpravy je ikona „Okomentovat úpravu“, která jedním kliknutím založí připomínku s citací
   změny (`change: {removed, added}`). Panel připomínek je stejný detail panel jako v Šablonách a
   Integracích (`detail-panel` / `detail-inner`). Okno připomínek se možná později sloučí s historií.
-- **Varianty vzhledu zprávy (Ondřej 11. 12.):** jen v prototypu, menu účtu → „Zpráva (varianta
-  prototypu)“, nebo `?look=`. A `field`: pole bílé při hoveru a úpravách, bez obtažení sekce.
-  B `outline` (výchozí): jako A a najetí na akce sekce sekci obtáhne. C `card`: celá karta zprávy
-  bílá, pole bez efektu, obtažení jen u akcí. D `active`: jako C a sekce s kurzorem je podbarvená
-  s linkou vlevo a ukazuje své akce (`section--caret`).
-  E `quote`: jako C, ale místo obtažení jen čára vlevo od sekce jako u citace.
+- **Vzhled zprávy (Ondřej 11. 12., z variant A–E vybrána E):** celá karta zprávy je bílá, pole
+  při hoveru ani úpravách nemění pozadí. Najetí na akce sekce (a otevřené menu sekce na mobilu)
+  ukáže čáru vlevo od sekce jako u citace.
 - **Úpravy hlasem** běží dál v panelu pokynu se štítkem sekce (`dictScope`).
 - **Režim úprav ve spodní liště (Ondřej 8. 12., upřesněno 11. 12.):** po kliknutí do zprávy zůstávají v liště běžné akce, přepne se až první úpravou textu
   (`composerMode === "manual"`, stav `manualEdit`): „Upravujete zprávu“, štítek „Neuloženo“, Zrušit

@@ -692,11 +692,5 @@ export const EN = {
   "Ukázat změny oproti verzi {0}": "Show changes since version {0}",
   "Okomentovat úpravu": "Comment on this change",
   "k úpravě": "on a change",
-  "Označte text, nebo klikněte na ikonu u úpravy a okomentujte ji": "Select text, or click the icon next to a change to comment on it",
-  "Zpráva (varianta prototypu)": "Report (prototype variant)",
-  "A · Pole, bez obtažení sekce": "A · Field, no section outline",
-  "B · Pole s obtažením sekce": "B · Field with section outline",
-  "C · Bílá karta, obtažení u akcí": "C · White card, outline on actions",
-  "D · Bílá karta, aktivní sekce": "D · White card, active section",
-  "E · Bílá karta, čára vlevo u akcí": "E · White card, left line on actions"
+  "Označte text, nebo klikněte na ikonu u úpravy a okomentujte ji": "Select text, or click the icon next to a change to comment on it"
 };
