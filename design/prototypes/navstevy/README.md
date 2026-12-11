@@ -286,6 +286,7 @@ Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, 
   B `outline` (výchozí): jako A a najetí na akce sekce sekci obtáhne. C `card`: celá karta zprávy
   bílá, pole bez efektu, obtažení jen u akcí. D `active`: jako C a sekce s kurzorem je podbarvená
   s linkou vlevo a ukazuje své akce (`section--caret`).
+  E `quote`: jako C, ale místo obtažení jen čára vlevo od sekce jako u citace.
 - **Úpravy hlasem** běží dál v panelu pokynu se štítkem sekce (`dictScope`).
 - **Režim úprav ve spodní liště (Ondřej 8. 12.):** kliknutím do zprávy se spodní lišta přepne
   (`composerMode === "manual"`, stav `manualEdit`): „Upravujete zprávu“, štítek „Neuloženo“, Zrušit

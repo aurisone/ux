@@ -6064,6 +6064,7 @@ export default function AurisPrototype() {
                   ["outline", tx("B · Pole s obtažením sekce")],
                   ["card", tx("C · Bílá karta, obtažení u akcí")],
                   ["active", tx("D · Bílá karta, aktivní sekce")],
+                  ["quote", tx("E · Bílá karta, čára vlevo u akcí")],
                 ].map(([k, label]) => (
                   <button key={k} className="popover-item" role="menuitemradio" aria-checked={reportLook === k} onClick={() => setReportLook(k)}>
                     {reportLook === k ? <Check size={14} /> : <span className="account-menu-gap" />} {label}
@@ -7245,10 +7246,14 @@ textarea,input{font-family:inherit;color-scheme:light}
 .section:hover .sec-actions,.section:focus-within .sec-actions,.sec-actions:focus-within{opacity:1}
 /* v10 (Ondřej 11. 12.): najetí na akce sekce obtáhne sekci, ke které patří */
 .section{transition:box-shadow var(--ease),background var(--ease)}
-html:not([data-look="field"]) .section:has(.sec-actions button:hover),html:not([data-look="field"]) .section:has(.sec-actions button:focus-visible),html:not([data-look="field"]) .section:has(.sec-kebab[aria-expanded="true"]),html:not([data-look="field"]) .section:has(.sec-hide[aria-expanded="true"]){border-radius:var(--r-md);box-shadow:0 0 0 6px var(--color-panel),0 0 0 7.5px var(--color-accent);background:var(--color-panel)}
-/* C a D: celá karta zprávy bílá, pole při hoveru ani úpravách nemění pozadí */
-html[data-look="card"] .report-card--live,html[data-look="active"] .report-card--live{background:var(--color-panel)}
-html[data-look="card"] .report-card--live .report-sections--editor,html[data-look="active"] .report-card--live .report-sections--editor{background:transparent}
+html:not([data-look="field"]):not([data-look="quote"]) .section:has(.sec-actions button:hover),html:not([data-look="field"]):not([data-look="quote"]) .section:has(.sec-actions button:focus-visible),html:not([data-look="field"]):not([data-look="quote"]) .section:has(.sec-kebab[aria-expanded="true"]),html:not([data-look="field"]):not([data-look="quote"]) .section:has(.sec-hide[aria-expanded="true"]){border-radius:var(--r-md);box-shadow:0 0 0 6px var(--color-panel),0 0 0 7.5px var(--color-accent);background:var(--color-panel)}
+/* C, D a E: celá karta zprávy bílá, pole při hoveru ani úpravách nemění pozadí */
+html[data-look="card"] .report-card--live,html[data-look="active"] .report-card--live,html[data-look="quote"] .report-card--live{background:var(--color-panel)}
+html[data-look="card"] .report-card--live .report-sections--editor,html[data-look="active"] .report-card--live .report-sections--editor,html[data-look="quote"] .report-card--live .report-sections--editor{background:transparent}
+/* E (Ondřej 11. 12.): místo obtažení jen čára vlevo od sekce jako u citace */
+html[data-look="quote"] .section:has(.sec-actions button:hover),html[data-look="quote"] .section:has(.sec-actions button:focus-visible),html[data-look="quote"] .section:has(.sec-kebab[aria-expanded="true"]),html[data-look="quote"] .section:has(.sec-hide[aria-expanded="true"]){position:relative}
+html[data-look="quote"] .section::before{content:"";position:absolute;left:-12px;top:2px;bottom:2px;width:3px;border-radius:2px;background:transparent;transition:background var(--ease)}
+html[data-look="quote"] .section:has(.sec-actions button:hover)::before,html[data-look="quote"] .section:has(.sec-actions button:focus-visible)::before,html[data-look="quote"] .section:has(.sec-kebab[aria-expanded="true"])::before,html[data-look="quote"] .section:has(.sec-hide[aria-expanded="true"])::before{background:var(--color-accent)}
 /* D: sekce s kurzorem je jemně podbarvená a má linku vlevo, ať je jasné, k čemu se akce vztahují */
 html[data-look="active"] .report-card--live .section--caret{border-radius:var(--r-md);background:var(--color-subtle);box-shadow:0 0 0 6px var(--color-subtle),-9px 0 0 0 var(--color-accent)}
 html[data-look="active"] .report-card--live .section--caret .sec-actions{opacity:1}
