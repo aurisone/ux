@@ -1981,10 +1981,14 @@ function InputsCountChip({ version, active, onClick }) {
 }
 
 /* v9: akce na zprávě jedním vzorem: Vstupy (složka) a Historie (hodiny zpět) */
-function HistoryChip({ count, onClick }) {
+function HistoryChip({ count, notes = 0, onClick }) {
   return (
     <button className="meta-chip" onClick={onClick} aria-haspopup="dialog">
       <History size={13} />{" "}{tx("Historie")}<span className="meta-chip-count">{count}</span>
+      {notes > 0 && (
+        <span className="meta-chip-count meta-chip-notes" aria-label={tx("Připomínky: {0}", notes)}>
+          <MessageCircle size={12} />{notes}</span>
+      )}
     </button>
   );
 }
@@ -2321,6 +2325,22 @@ const placeCaret = (el, where = "start") => {
   sel.addRange(r);
   el.scrollIntoView?.({ block: "nearest" });
 };
+/* v10: je kurzor na prvním / posledním řádku bloku? (pro text před a za zprávou) */
+const caretOnEdgeLine = (body, range, side) => {
+  let rect = range.getClientRects()[0];
+  if (!rect) {
+    const probe = document.createElement("span");
+    probe.textContent = "\u200b";
+    const r = range.cloneRange();
+    r.insertNode(probe);
+    rect = probe.getBoundingClientRect();
+    probe.remove();
+    body.normalize();
+  }
+  const b = body.getBoundingClientRect();
+  const lh = parseFloat(getComputedStyle(body).lineHeight) || 20;
+  return side === "start" ? rect.top - b.top < lh * 0.8 : b.bottom - rect.bottom < lh * 0.8;
+};
 const edgeEmpty = (body, range, side) => {
   const r = document.createRange();
   r.selectNodeContents(body);
@@ -2384,7 +2404,7 @@ function sectionMarks(history) {
   return out;
 }
 
-function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true, onOpenAnnotations, annotCount = 0, onSaveDraft, saved, history = [], onEditorFocus, onEditorExit, onEditorCancel, diffBase = null }) {
+function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draftDirty, onDraftInput, onDraftCancel, onFormatApply, onStartEdit, onSectionDictate, onToggleList, activeListId, onTextSelect, liveInputs, onSelectType, selectedType, templateTypes, onManageTemplates, onPickDrug, onFillEdit, onOpenSource, onOpenHistory, historyCount = 0, hiddenTitles = [], onHideSection, onShowSection, codesEnabled = true, onOpenAnnotations, annotCount = 0, onSaveDraft, saved, history = [], onEditorFocus, onEditorExit, onEditorCancel, diffBase = null, onAddFree, focusFree, onFreeFocused }) {
   const [hideMenu, setHideMenu] = useState(null);
   const [codesOpen, setCodesOpen] = useState(false);
   const showCodes = codesEnabled || codesOpen;
@@ -2404,6 +2424,15 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
   const marks = useMemo(() => (isNewest ? sectionMarks(history) : {}), [history, isNewest]);
   const baseline = useRef({ key: null, texts: {} });
   const bodyEls = () => Array.from(editorRef.current?.querySelectorAll(".section-body[data-sec-idx]") || []);
+  useEffect(() => {
+    if (!focusFree || !editorRef.current) return;
+    const el = editorRef.current.querySelector(`.section-body[data-free="${focusFree}"]`);
+    if (el) {
+      editorRef.current.focus();
+      placeCaret(el, "start");
+    }
+    onFreeFocused && onFreeFocused();
+  }, [focusFree, bodyKey]);
   const ensureBaseline = () => {
     const key = `${version.id}-${bodyKey || 0}`;
     if (baseline.current.key === key) return;
@@ -2509,6 +2538,18 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
     if (!sel || !sel.rangeCount) return;
     const range = sel.getRangeAt(0);
     const bodies = bodiesInRange(root, range);
+    /* v10 (Ondřej 11. 12.): šipka nahoru na prvním řádku první sekce založí text před zprávou,
+       šipka dolů na posledním řádku poslední sekce text za zprávou; z nich kurzor dál neuteče */
+    if (!e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && bodies.length === 1) {
+      const body = bodies[0];
+      const up = e.key === "ArrowUp";
+      const edge = up ? bodies0[0] : bodies0[bodies0.length - 1];
+      if (body === edge && caretOnEdgeLine(body, range, up ? "start" : "end")) {
+        e.preventDefault();
+        if (body.dataset.free !== (up ? "pre" : "post") && onAddFree) onAddFree(up ? "pre" : "post");
+        return;
+      }
+    }
     /* Alt+↑/↓ skočí na začátek předchozí / další sekce; obyčejné šipky jdou plynule přes sekce */
     if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
       e.preventDefault();
@@ -2639,7 +2680,7 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
       /* noop */
     }
   };
-  const allText = version.sections.map((s) => `${s.title}\n${s.body}`).join("\n\n");
+  const allText = version.sections.map((s) => (s.free ? s.body : `${s.title}\n${s.body}`)).join("\n\n");
 
   return (
     <div
@@ -2673,7 +2714,7 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
             <OriginBadge origin={version.origin} />
             <span className="report-sub-dot">·</span>
             <span>{version.createdAt}</span>
-            {(onToggleList || (isNewest && onOpenHistory && historyCount > 0) || (isNewest && onOpenAnnotations)) && (
+            {(onToggleList || (isNewest && onOpenHistory)) && (
               <span className="report-chips">
                 {onToggleList && (
                   <InputsCountChip
@@ -2682,14 +2723,9 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
                     onClick={() => onToggleList(listKey)}
                   />
                 )}
-                {isNewest && onOpenHistory && historyCount > 0 && (
-                  <HistoryChip count={historyCount + 1} onClick={onOpenHistory} />
-                )}
-                {isNewest && onOpenAnnotations && (
-                  <button className="meta-chip" onClick={() => onOpenAnnotations(null)} aria-haspopup="dialog">
-                    <MessageCircle size={13} />{" "}{tx("Připomínky")}
-                    {annotCount > 0 && <span className="meta-chip-count">{annotCount}</span>}
-                  </button>
+                {/* v10 (Ondřej 11. 12.): historie a připomínky v jednom okně, jeden chip */}
+                {isNewest && onOpenHistory && (
+                  <HistoryChip count={historyCount + 1} notes={annotCount} onClick={onOpenHistory} />
                 )}
               </span>
             )}
@@ -2788,7 +2824,20 @@ function ReportCard({ version, isNewest, editable, draftSections, bodyKey, draft
         onFocus={live && onEditorFocus ? onEditorFocus : undefined}
         onBlur={live ? onEditorBlur : () => setSelBubble(null)}
       >
-      {sections.map((s, idx) => hiddenTitles.includes(s.title) ? (
+      {sections.map((s, idx) => s.free ? (
+        <div className="section section--free" key={s.title}>
+          <p
+            className="section-body"
+            key={`${idx}-${bodyKey || 0}`}
+            data-sec-idx={idx}
+            data-sec-title={s.title}
+            data-free={s.free}
+            data-placeholder={s.free === "pre" ? tx("Text před zprávou (oslovení, úvod…)") : tx("Text za zprávou (podpis, poznámka…)")}
+          >
+            {s.body}
+          </p>
+        </div>
+      ) : hiddenTitles.includes(s.title) ? (
         <div className="section section--hidden" key={s.title} contentEditable={false}>
           <EyeOff size={13} />
           <span className="section-hidden-title">{s.title}</span>
@@ -3112,7 +3161,7 @@ function AnnotBody({ text, base = null, notes, activeId, draft, onPick, onCommen
         {node}
         <button
           data-skip
-          className="annot-change-btn"
+          className="fill-btn annot-change-btn"
           contentEditable={false}
           onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => {
@@ -3122,8 +3171,7 @@ function AnnotBody({ text, base = null, notes, activeId, draft, onPick, onCommen
           title={tx("Okomentovat úpravu")}
           aria-label={tx("Okomentovat úpravu")}
         >
-          <MessageCircle size={12} />
-        </button>
+          <MessageCircle size={12} />{tx("Okomentovat")}</button>
       </React.Fragment>
     );
   });
@@ -3182,7 +3230,9 @@ function AnnotDraftCard({ draft, setDraft, onSave, onCancel }) {
 
 /* režim anotací: přes celou obrazovku jako okno historie; zpráva vlevo jen ke čtení, připomínky vpravo.
    Označený text → bublina „Přidat připomínku“ → štítek typu chyby + popis. Víc připomínek na sekci. */
-function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, onSave, onDelete }) {
+/* v10 (Ondřej 11. 12.): historie a připomínky jsou jedno okno. Vlevo verze, uprostřed verze s rozdílem
+   oproti předchozí, připomínky k sekci, k označenému textu i k úpravě („Okomentovat“), dole obnovení a kopie. */
+function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, onSave, onDelete, onRestore, onCopied }) {
   /* v10 (Ondřej 8. 12.): vlevo seznam verzí jako v historii, připomínky jdou dávat ke každé verzi,
      přepínač ukáže změny oproti předchozí verzi. Možná se později sloučí s oknem historie. */
   const versions = visit.versions;
@@ -3284,7 +3334,12 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
         <aside className="listpanel hist-panel annot-versions" aria-label={tx("Verze zprávy")}>
           <button className="hist-back" onClick={onClose}>
             <ArrowLeft size={16} />{" "}{tx("Zpět na zprávu")}</button>
-          <div className="group-label">{tx("Verze zprávy")}</div>
+          {/* v10 (sync 11. 12.): název návštěvy nad historií, ať je jasné, kde uživatel je */}
+          <div className="annot-visit">
+            <div className="annot-visit-name">{visit.name}</div>
+            {visit.time && <div className="annot-visit-meta">{visit.time}</div>}
+          </div>
+          <div className="group-label">{tx("Historie verzí")}</div>
           <nav className="hist-list">
             {versions.map((v, i) => {
               const cnt = (v.annotations || []).length;
@@ -3382,14 +3437,25 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
             >
               <MessageCircle size={14} />{" "}{tx("Přidat připomínku")}</button>
           )}
-          {!draft && !bubble && (
-            <div className="hist-dock annot-dock" role="note">
-              {diffOn ? (
-                <>
-                  <TextCursor size={15} />{" "}{tx("Označte text, nebo klikněte na ikonu u úpravy a okomentujte ji")}</>
-              ) : (
-                <>
-                  <TextCursor size={15} />{" "}{tx("Označte ve zprávě text a přidejte k němu připomínku")}</>
+          {!bubble && (onRestore || onCopied) && (
+            <div className="hist-dock">
+              {onRestore && ver.id !== versions[0].id && (
+                <button className="btn-outline" onClick={() => onRestore(ver)} title={tx("Vytvoří novou verzi nahoře, nic se nepřepíše.")} aria-label={tx("Obnovit jako aktuální")}>
+                  <History size={15} />{" "}<span className="hist-btn-label">{tx("Obnovit jako aktuální")}</span></button>
+              )}
+              {onCopied && (
+                <button
+                  className="btn-dark"
+                  onClick={() => {
+                    const text = ver.sections
+                      .filter((x) => !hiddenTitles.includes(x.title))
+                      .map((x) => (x.free ? stripDrug(x.body) : `${x.title}\n${stripDrug(x.body)}`))
+                      .join("\n\n");
+                    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+                    onCopied(ver);
+                  }}
+                >
+                  <Copy size={15} />{" "}{tx("Kopírovat verzi {0}", ver.number)}</button>
               )}
             </div>
           )}
@@ -3457,7 +3523,7 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
               )
             )}
             {!draft && notes.length === 0 && (
-              <div className="annot-empty">{tx("Zatím žádné připomínky. Označte text ve zprávě, nebo u sekce zvolte Připomínka k celé sekci.")}</div>
+              <div className="annot-empty">{tx("Zatím žádné připomínky. Označte text ve zprávě, u úpravy klikněte na Okomentovat, nebo u sekce zvolte Připomínka k celé sekci.")}</div>
             )}
           </div>
           </div>
@@ -4118,7 +4184,7 @@ export default function AurisPrototype() {
   const [historyOpen, setHistoryOpen] = useState({});
   const openHistory = () => {
     if (!visit) return;
-    setHistoryOpen((h) => ({ ...h, [visit.id]: true }));
+    setAnnotOpen({ visitId: visit.id, section: null });
   };
   /* v10: připomínky (anotace) se ukládají k verzi zprávy; každá = jeden řádek Sections Feedback + citace */
   const [annotOpen, setAnnotOpen] = useState(null);
@@ -4537,6 +4603,16 @@ export default function AurisPrototype() {
     setDraftDirty(true);
     setRenderDraft((r) => ({ key: (r?.key || 0) + 1, sections: d.sections.map((sec) => ({ ...sec })) }));
   };
+  /* v10: text před / za zprávou = blok bez nadpisu (free), prázdný se při uložení zahodí */
+  const [focusFree, setFocusFree] = useState(null);
+  const addFreeBlock = (where) => {
+    const d = ensureDraft();
+    if (!d || d.sections.some((x) => x.free === where)) return;
+    const blk = { title: where === "pre" ? tx("Text před zprávou") : tx("Text za zprávou"), body: "", free: where };
+    d.sections = where === "pre" ? [blk, ...d.sections] : [...d.sections, blk];
+    setRenderDraft((r) => ({ key: (r?.key || 0) + 1, sections: d.sections.map((sec) => ({ ...sec })) }));
+    setFocusFree(where);
+  };
   const discardDraft = () => {
     draftRef.current = null;
     setDraftDirty(false);
@@ -4551,7 +4627,8 @@ export default function AurisPrototype() {
     const target = visits.find((v) => v.id === d.visitId);
     const v0 = target?.versions[0];
     if (!v0 || v0.id !== d.versionId) return;
-    const changed = d.sections.some((sec, i) => sec.body !== v0.sections[i].body);
+    d.sections = d.sections.filter((sec) => !sec.free || stripDrug(sec.body).trim());
+    const changed = d.sections.length !== v0.sections.length || d.sections.some((sec, i) => sec.body !== v0.sections[i].body);
     if (!changed) return;
     const newId = uid();
     setSavedInfo({ versionId: newId, at: nowLabel() });
@@ -4862,7 +4939,7 @@ export default function AurisPrototype() {
     if (target === "copy") {
       const allText = v0.sections
         .filter((s) => !hiddenTitles.includes(s.title))
-        .map((s) => `${s.title}\n${stripDrug(s.body)}`)
+        .map((s) => (s.free ? stripDrug(s.body) : `${s.title}\n${stripDrug(s.body)}`))
         .join("\n\n");
       if (navigator.clipboard) navigator.clipboard.writeText(allText).catch(() => {});
       setToast(tx("Zpráva byla zkopírována do schránky"));
@@ -5301,7 +5378,7 @@ export default function AurisPrototype() {
     </div>
   );
 
-  const composerMode = editing ? "edit" : manualEdit && visit?.versions?.length ? "manual" : recording ? "recording" : noteOpen ? "note" : "default";
+  const composerMode = editing ? "edit" : manualEdit && draftDirty && visit?.versions?.length ? "manual" : recording ? "recording" : noteOpen ? "note" : "default";
   const inputCfg = (visit && templateInputs[visit.visitType]) || DEFAULT_INPUTS;
   const addInput = { audio: startRecording, note: () => setNoteOpen(true), file: handleAddFile };
 
@@ -6268,6 +6345,9 @@ export default function AurisPrototype() {
                       onEditorFocus={() => setManualEdit(true)}
                       onEditorExit={exitManualEdit}
                       onEditorCancel={cancelManualEdit}
+                      onAddFree={addFreeBlock}
+                      focusFree={focusFree}
+                      onFreeFocused={() => setFocusFree(null)}
                       saved={!!savedInfo && savedInfo.versionId === visit.versions[0].id}
                       onManageTemplates={openTemplates}
                       isNewest
@@ -6309,24 +6389,6 @@ export default function AurisPrototype() {
                       </div>
                     </>
                   )}
-                  {(() => {
-                    const history = generating ? visit.versions : visit.versions.slice(1);
-                    if (history.length === 0) return null;
-                    const open = !!historyOpen[visit.id];
-                    return (
-                      <>
-                        {open && !generating && (
-                          <HistoryWindow
-                            visit={visit}
-                            hiddenTitles={hiddenTitles}
-                            onClose={() => setHistoryOpen((h) => ({ ...h, [visit.id]: false }))}
-                            onRestore={restoreVersion}
-                            onCopied={(ver) => setToast(tx("Verze {0} byla zkopírována do schránky", ver.number))}
-                          />
-                        )}
-                      </>
-                    );
-                  })()}
                 </div>
                 {annotOpen && visit && annotOpen.visitId === visit.id && visit.versions[0] && !generating && (
                   <AnnotationWindow
@@ -6336,6 +6398,11 @@ export default function AurisPrototype() {
                     onClose={() => setAnnotOpen(null)}
                     onSave={saveAnnotation}
                     onDelete={deleteAnnotation}
+                    onRestore={(ver) => {
+                      restoreVersion(ver);
+                      setAnnotOpen(null);
+                    }}
+                    onCopied={(ver) => setToast(tx("Verze {0} byla zkopírována do schránky", ver.number))}
                   />
                 )}
                 <div className="dock" ref={dockRef}>
@@ -7199,6 +7266,15 @@ textarea,input{font-family:inherit;color-scheme:light}
 .ai-badge{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-overline);font-weight:var(--fw-overline);color:var(--color-muted)}
 .section-head .sec-actions{margin-left:auto;display:inline-flex;align-items:center;gap:6px;opacity:0;transition:opacity var(--ease)}
 .section:hover .sec-actions,.section:focus-within .sec-actions,.sec-actions:focus-within{opacity:1}
+/* v10 (Ondřej 11. 12., varianta E = finální): celá karta zprávy bílá, pole při hoveru ani úpravách
+   nemění pozadí; najetí na akce sekce ukáže čáru vlevo od sekce jako u citace */
+.report-card--live{background:var(--color-panel)}
+.report-card--live .report-sections--editor,.report-card--live .report-sections--editor:hover,.report-card--live .report-sections--editor:focus{background:transparent}
+.report-card--live .section{position:relative}
+.section--free .section-body:empty::before{content:attr(data-placeholder);color:var(--color-muted);pointer-events:none}
+.section--free + .section,.section + .section--free{margin-top:12px}
+.report-card--live .section::before{content:"";position:absolute;left:-12px;top:2px;bottom:2px;width:3px;border-radius:2px;background:transparent;transition:background var(--ease)}
+.report-card--live .section:has(.sec-actions button:hover)::before,.report-card--live .section:has(.sec-actions button:focus-visible)::before,.report-card--live .section:has(.sec-kebab[aria-expanded="true"])::before,.report-card--live .section:has(.sec-hide[aria-expanded="true"])::before{background:var(--color-accent)}
 .sec-mic{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:none;background:var(--color-record-tint);color:var(--color-text);cursor:pointer;transition:background var(--ease)}
 .sec-mic:hover{background:var(--color-record-tint-hover)}
 .scope-chip{display:inline-flex;align-items:center;gap:4px;background:var(--color-action);color:var(--color-text);border-radius:var(--r-pill);padding:5px 6px 5px 11px;font-size:var(--fs-caption);font-weight:var(--fw-caption);white-space:nowrap;flex-shrink:0;margin-left:6px}
@@ -7230,7 +7306,6 @@ textarea,input{font-family:inherit;color-scheme:light}
 /* v10: zpráva je vizuálně jedno pole (Ondřej 8. 12.): rámeček kolem celé zprávy, nadpisy sekcí jako řádky v textu,
    žádné mezery a podbarvení po sekcích; hranici sekce naznačí jen tenká linka vlevo při hoveru */
 .report-card--live .report-sections--editor{margin:4px -14px 0;padding:12px 14px;border:none;border-radius:var(--r-md);background:transparent;transition:background var(--ease);cursor:text}
-.report-card--live .report-sections--editor:hover,.report-card--live .report-sections--editor:focus{background:var(--color-panel)}
 .report-card--live .report-sections--editor .section{position:relative;margin:0;padding:0;border-radius:0;background:none}
 .report-card--live .report-sections--editor .section + .section{margin-top:12px}
 .report-card--live .report-sections--editor .section-head{margin-bottom:1px;min-height:28px}
@@ -7266,6 +7341,10 @@ textarea,input{font-family:inherit;color-scheme:light}
 }
 /* v10: režim anotací (sekční feedback) */
 .annot-window{padding:0 0 0 14px}
+.annot-visit{padding:12px 13px 2px}
+.annot-visit-name{font-size:var(--fs-heading);font-weight:var(--fw-heading);color:var(--color-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.annot-visit-meta{font-size:var(--fs-caption);color:var(--color-muted);margin-top:2px}
+@media (max-width: 768px){.annot-visit{display:none}}
 .annot-versions .visit-item{display:flex;align-items:center;gap:8px}
 .annot-vcount{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);color:var(--color-muted)}
 .annot-diff-toggle{margin-left:8px}
@@ -7294,8 +7373,7 @@ textarea,input{font-family:inherit;color-scheme:light}
 .annot-detail-inner{gap:10px}
 .annot-panel-note{margin:0;font-size:var(--fs-caption);color:var(--color-muted)}
 .annot-change{margin-top:8px;font-size:var(--fs-caption);line-height:1.5}
-.annot-change-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0 2px;vertical-align:-5px;border:none;border-radius:50%;background:var(--color-action);color:var(--color-text);cursor:pointer;user-select:none;transition:background var(--ease)}
-.annot-change-btn:hover{background:var(--color-action-hover)}
+.annot-change-btn{margin:0 4px;vertical-align:1px;user-select:none;white-space:nowrap;line-height:1.4}
 .annot-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:2px 2px 20px}
 .annot-card{border:1.5px solid var(--color-line);border-radius:var(--r-lg);padding:12px 14px;background:var(--color-panel);cursor:pointer;transition:border-color var(--ease),box-shadow var(--ease)}
 .annot-card:hover{border-color:var(--color-muted)}
@@ -7687,6 +7765,7 @@ textarea,input{font-family:inherit;color-scheme:light}
 .hist-dock .btn-outline,.hist-dock .btn-dark{height:42px;padding:0 18px;white-space:nowrap;box-sizing:border-box}
 .report-chips{display:inline-flex;align-items:center;gap:6px;margin-left:4px}
 .meta-chip-count{color:var(--color-muted);margin-left:2px}
+.meta-chip-notes{display:inline-flex;align-items:center;gap:3px;margin-left:6px}
 @media (max-width: 768px){
   .hist-window{flex-direction:column;padding:0}
   .hist-window .hist-panel{width:auto;margin:0;border-radius:0;border-width:0 0 1px;padding:8px 10px;flex-direction:column;gap:6px}

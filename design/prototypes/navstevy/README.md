@@ -281,16 +281,24 @@ Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, 
   u každé úpravy je ikona „Okomentovat úpravu“, která jedním kliknutím založí připomínku s citací
   změny (`change: {removed, added}`). Panel připomínek je stejný detail panel jako v Šablonách a
   Integracích (`detail-panel` / `detail-inner`). Okno připomínek se možná později sloučí s historií.
+- **Vzhled zprávy (Ondřej 11. 12., z variant A–E vybrána E):** celá karta zprávy je bílá, pole
+  při hoveru ani úpravách nemění pozadí. Najetí na akce sekce (a otevřené menu sekce na mobilu)
+  ukáže čáru vlevo od sekce jako u citace.
+- **Historie a připomínky v jednom okně (Ondřej 11. 12.):** chip „Historie“ (s počtem připomínek)
+  otevře `AnnotationWindow`: verze vlevo, rozdíl oproti předchozí verzi, připomínky k sekci, k označení
+  i k úpravě přes štítek „Okomentovat“ (styl jako Dodiktovat), dole Obnovit jako aktuální a Kopírovat
+  verzi. Samostatné okno historie a chip Připomínky se už nepoužívají.
+- **Text před a za zprávou (Ondřej 11. 12.):** šipka nahoru na prvním řádku první sekce založí blok
+  bez nadpisu „Text před zprávou“, šipka dolů na posledním řádku poslední sekce „Text za zprávou“
+  (sekce s `free: "pre" | "post"`). Z nich kurzor dál neuteče, prázdný blok se při uložení zahodí.
 - **Úpravy hlasem** běží dál v panelu pokynu se štítkem sekce (`dictScope`).
-- **Režim úprav ve spodní liště (Ondřej 8. 12.):** kliknutím do zprávy se spodní lišta přepne
+- **Režim úprav ve spodní liště (Ondřej 8. 12., upřesněno 11. 12.):** po kliknutí do zprávy zůstávají v liště běžné akce, přepne se až první úpravou textu
   (`composerMode === "manual"`, stav `manualEdit`): „Upravujete zprávu“, štítek „Neuloženo“, Zrušit
   a Uložit změny. Uloží i kliknutí mimo zprávu (`onEditorBlur` → `onEditorExit`). Zrušit i Esc
   změny opravdu zahodí (`cancelManualEdit`, ref `manualCancelRef` zabrání uložení při blur).
   Nahoře v metadatech zůstal jen zelený štítek „Uloženo“ (`savedInfo`).
 - **Tokeny:** místo `[DOPLNIT]` dva štítky Dodiktovat (režim pokynu) a Doplnit (označí štítek, psaní
   ho nahradí). Znak @ otevře nabídku `TOKEN_ITEMS` (Doplnit, Dnešní datum), šipky + Enter vloží.
-- Nezapracováno: text před a za zprávou (dohoda „nepotřebuje úpravy hlasem a presety“) prototyp
-  zatím nemá.
 
 ### V9 (4.–8. 12. 2026, historie verzí ve vlastním okně a sekční feedback; koncept, netestováno)
 

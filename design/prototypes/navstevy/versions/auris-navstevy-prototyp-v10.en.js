@@ -692,5 +692,11 @@ export const EN = {
   "Ukázat změny oproti verzi {0}": "Show changes since version {0}",
   "Okomentovat úpravu": "Comment on this change",
   "k úpravě": "on a change",
-  "Označte text, nebo klikněte na ikonu u úpravy a okomentujte ji": "Select text, or click the icon next to a change to comment on it"
+  "Označte text, nebo klikněte na ikonu u úpravy a okomentujte ji": "Select text, or click the icon next to a change to comment on it",
+  "Okomentovat": "Comment",
+  "Zatím žádné připomínky. Označte text ve zprávě, u úpravy klikněte na Okomentovat, nebo u sekce zvolte Připomínka k celé sekci.": "No comments yet. Select text in the report, click Comment next to a change, or choose Comment on the whole section.",
+  "Text před zprávou": "Text before the report",
+  "Text za zprávou": "Text after the report",
+  "Text před zprávou (oslovení, úvod…)": "Text before the report (greeting, intro…)",
+  "Text za zprávou (podpis, poznámka…)": "Text after the report (signature, note…)"
 };
