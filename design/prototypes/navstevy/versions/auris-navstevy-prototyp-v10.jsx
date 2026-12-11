@@ -3334,6 +3334,11 @@ function AnnotationWindow({ visit, hiddenTitles = [], initialSection, onClose, o
         <aside className="listpanel hist-panel annot-versions" aria-label={tx("Verze zprávy")}>
           <button className="hist-back" onClick={onClose}>
             <ArrowLeft size={16} />{" "}{tx("Zpět na zprávu")}</button>
+          {/* v10 (sync 11. 12.): název návštěvy nad historií, ať je jasné, kde uživatel je */}
+          <div className="annot-visit">
+            <div className="annot-visit-name">{visit.name}</div>
+            {visit.time && <div className="annot-visit-meta">{visit.time}</div>}
+          </div>
           <div className="group-label">{tx("Historie verzí")}</div>
           <nav className="hist-list">
             {versions.map((v, i) => {
@@ -7336,6 +7341,10 @@ textarea,input{font-family:inherit;color-scheme:light}
 }
 /* v10: režim anotací (sekční feedback) */
 .annot-window{padding:0 0 0 14px}
+.annot-visit{padding:12px 13px 2px}
+.annot-visit-name{font-size:var(--fs-heading);font-weight:var(--fw-heading);color:var(--color-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.annot-visit-meta{font-size:var(--fs-caption);color:var(--color-muted);margin-top:2px}
+@media (max-width: 768px){.annot-visit{display:none}}
 .annot-versions .visit-item{display:flex;align-items:center;gap:8px}
 .annot-vcount{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);color:var(--color-muted)}
 .annot-diff-toggle{margin-left:8px}
