@@ -288,7 +288,7 @@ Zapracované dohody ze synců s Topáskem 23. 10., 27. 10. a 2. 11. (TASK-3136, 
   s linkou vlevo a ukazuje své akce (`section--caret`).
   E `quote`: jako C, ale místo obtažení jen čára vlevo od sekce jako u citace.
 - **Úpravy hlasem** běží dál v panelu pokynu se štítkem sekce (`dictScope`).
-- **Režim úprav ve spodní liště (Ondřej 8. 12.):** kliknutím do zprávy se spodní lišta přepne
+- **Režim úprav ve spodní liště (Ondřej 8. 12., upřesněno 11. 12.):** po kliknutí do zprávy zůstávají v liště běžné akce, přepne se až první úpravou textu
   (`composerMode === "manual"`, stav `manualEdit`): „Upravujete zprávu“, štítek „Neuloženo“, Zrušit
   a Uložit změny. Uloží i kliknutí mimo zprávu (`onEditorBlur` → `onEditorExit`). Zrušit i Esc
   změny opravdu zahodí (`cancelManualEdit`, ref `manualCancelRef` zabrání uložení při blur).

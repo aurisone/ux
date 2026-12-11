@@ -5333,7 +5333,7 @@ export default function AurisPrototype() {
     </div>
   );
 
-  const composerMode = editing ? "edit" : manualEdit && visit?.versions?.length ? "manual" : recording ? "recording" : noteOpen ? "note" : "default";
+  const composerMode = editing ? "edit" : manualEdit && draftDirty && visit?.versions?.length ? "manual" : recording ? "recording" : noteOpen ? "note" : "default";
   const inputCfg = (visit && templateInputs[visit.visitType]) || DEFAULT_INPUTS;
   const addInput = { audio: startRecording, note: () => setNoteOpen(true), file: handleAddFile };
 
