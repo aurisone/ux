@@ -1,4 +1,5 @@
 import type { Video } from "../../src/video.ts";
+import { schema } from "./01-schema.ts";
 import { sestra } from "./02-sestra.ts";
 import { lekar } from "./03-lekar.ts";
 import { zprava } from "./04-zprava.ts";
@@ -12,5 +13,5 @@ import { zaver } from "./99-zaver.ts";
  */
 export const video: Video = {
   title: "Jedna ordinace, jeden Auris One",
-  scenes: [sestra, lekar, zprava, zaver],
+  scenes: [schema, sestra, lekar, zprava, zaver],
 };

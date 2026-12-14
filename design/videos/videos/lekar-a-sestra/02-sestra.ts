@@ -12,8 +12,16 @@ export const sestra: Scene = {
   prepare: (s) => openPage(s, "/"),
   beats: [
     {
-      say: "Sestra i lékař jsou v Aurisu ve stejném týmu ordinace.",
-      do: (s) => s.ring(s.page.getByTestId("team-switcher")),
+      say: "Sestra je přihlášená svým účtem…",
+      do: (s) => s.ring(s.page.getByText("Jana Demo Sestrová").last()),
+    },
+    {
+      say: "…a v přepínači má vybraný tým ordinace.",
+      do: async (s) => {
+        await s.click(s.page.getByTestId("team-switcher"), { ring: true });
+        await s.wait(1600);
+        await s.page.keyboard.press("Escape");
+      },
     },
     {
       say: "Sestra připraví návštěvu ještě před příchodem pacienta.",
