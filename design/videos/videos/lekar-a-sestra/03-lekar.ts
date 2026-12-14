@@ -19,7 +19,7 @@ export const lekar: Scene = {
   prepare: (s) => openPage(s, "/"),
   beats: [
     {
-      say: "Lékař se přihlásí svým účtem a ve stejném týmu vidí návštěvu, kterou sestra připravila.",
+      say: "Lékař se přihlásí svým účtem a ve stejném týmu vidí návštěvu pana Rohlíčka, kterou sestra připravila.",
       do: async (s) => {
         await s.ring(s.page.getByText("MUDr. Demo Aurisová").last());
         await s.ring(s.page.locator('main a[href^="/visits/"]').first());

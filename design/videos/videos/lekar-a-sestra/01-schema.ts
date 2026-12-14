@@ -38,7 +38,7 @@ addEventListener("load", () => setTimeout(() => show(0), 450));
 
 export const schema = {
   ...graphic("01-schema", html, [
-    { say: "Sestra i lékař mají v Aurisu každý svůj vlastní účet.", do: async (s) => { await show(1)(s); await s.wait(900); await show(2)(s); } },
+    { say: "Sestra i lékař mají v Auris One každý svůj vlastní účet.", do: async (s) => { await show(1)(s); await s.wait(900); await show(2)(s); } },
     { say: "Ordinace má společný týmový prostor. Návštěvy v něm vidí oba.", do: show(3) },
     { say: "Soukromé návštěvy v Moje návštěvy vidí jen ten, kdo je založil.", do: show(4), hold: 500 },
   ]),

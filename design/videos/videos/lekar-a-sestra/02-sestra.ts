@@ -31,7 +31,17 @@ export const sestra: Scene = {
       },
     },
     {
-      say: "Nahraje zprávu, kterou pacient poslal e-mailem…",
+      say: "Pojmenuje ji jménem pacienta…",
+      do: async (s) => {
+        await s.click(s.page.locator("main").getByText(/^Návštěva \d+$/).first(), { ring: true });
+        const name = s.page.getByTestId("visit-name-input");
+        await name.pressSequentially("Lubomír Rohlíček", { delay: 45 });
+        await name.press("Enter");
+        await s.wait(500);
+      },
+    },
+    {
+      say: "…nahraje zprávu, kterou pacient poslal e-mailem…",
       do: async (s) => {
         const chooser = s.page.waitForEvent("filechooser");
         await s.click(s.page.getByTestId("add-attachment").filter({ visible: true }).first(), { ring: true });
