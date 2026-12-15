@@ -25,6 +25,13 @@ h2{position:absolute;left:8.3vw;top:7vh;margin:0;font-weight:500;font-size:3.4vw
 .link.on{transform:none}.l1{left:calc(-3vw);width:3vw;transform-origin:left}.l2{right:calc(-3vw);width:3vw;transform-origin:right}
 .priv{position:absolute;left:8.3vw;top:15vh;font-weight:300;font-size:1.7vw}
 .priv em{font-style:normal;font-weight:500;background:linear-gradient(transparent 58%,${COLORS.lavender} 58%)}
+@media (orientation:portrait){.logo{top:5vh;width:22vw;right:8vw}h2{top:5vh;left:8vw;font-size:7.4vw;max-width:56vw}
+.stage{left:7vw;right:7vw;top:29vh;bottom:auto;grid-template-columns:1fr 1fr;gap:2.4vh 5vw;align-items:stretch}
+.team{grid-column:1/3;order:3;padding:3vh 6vw}.link{display:none}
+.p{padding:2.4vh 3vw}.av{width:13vw;height:13vw;font-size:4.8vw;margin-bottom:1.2vh}.p b{font-size:6.2vw}.p span{font-size:4vw}
+.team .t{font-size:5.2vw;gap:3vw}.team .t u{width:8vw;height:8vw;font-size:4vw}.team small{font-size:3.8vw;margin:1vh 0 2vh 11vw}
+.v{font-size:4.2vw;padding:1.1vh 3.5vw;gap:3vw;margin-top:1vh}.v i{width:2.6vw;height:2.6vw}
+.priv{top:18vh;left:8vw;right:8vw;font-size:4.4vw;line-height:1.35}}
 </style></head><body><div class="logo a" data-at="0">${LOGO}</div><h2 class="a" data-at="0">Jedna ordinace, dva účty</h2>
 <div class="stage">${person(1, "JS", "Sestra")}
 <div class="team a" data-at="3"><div class="link l1" data-at="3" data-d="300"></div><div class="link l2" data-at="3" data-d="300"></div>

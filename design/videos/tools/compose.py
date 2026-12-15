@@ -15,12 +15,13 @@ import json, math, os, subprocess, sys
 from bisect import bisect_right
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-W, H, FPS = 1920, 1080, 30
+W, H, FPS = int(os.environ.get("DEMO_WIDTH") or 1920), int(os.environ.get("DEMO_HEIGHT") or 1080), 30
+PORTRAIT = H > W
 BG = (181, 197, 244)          # lavender
 NAVY = (57, 78, 113)
 BEIGE = (250, 247, 244)
 YELLOW = (251, 231, 157)
-CARD = (150, 132, 1620, 911)  # x, y, w, h  (16:9)
+CARD = (90, 190, 900, 1600) if PORTRAIT else (150, 132, 1620, 911)  # x, y, w, h  (9:16 reel or 16:9)
 CARD_SIDE = (110, 150, 1264, 711)  # narrower card when a checklist sits beside it
 LIST_X, LIST_DY = 1440, 74
 RADIUS = 26
@@ -36,7 +37,7 @@ APP = os.environ.get("AURIS_APP_DIR") or next(
     d for d in [os.path.expanduser("~/auris-app"), os.path.join(os.path.dirname(__file__), "../../../../auris-app")]
     if os.path.isdir(os.path.join(d, "src/assets/fonts")))
 font = lambda w, size: ImageFont.truetype(os.path.join(APP, f"src/assets/fonts/BagossStandard-{w}.ttf"), size)
-TITLE_FONT, CAP_FONT, CHIP_FONT, LIST_FONT = font("Medium", 46), font("Regular", 30), font("Regular", 22), font("Regular", 33)
+TITLE_FONT, CAP_FONT, CHIP_FONT, LIST_FONT = font("Medium", 54 if PORTRAIT else 46), font("Regular", 40 if PORTRAIT else 30), font("Regular", 26 if PORTRAIT else 22), font("Regular", 33)
 
 
 def clamp01(x):
@@ -118,7 +119,7 @@ def caption(layer, text, current, bottom, cx=W / 2, max_w=1180, alpha=1.0):
     """Navy pill; spoken words beige, the current word (index) yellow, the rest dimmed."""
     words = text.split()
     lines = wrap(words, max_w)
-    lh, pad_x, pad_y = 41, 30, 14
+    lh, pad_x, pad_y = (54, 34, 16) if PORTRAIT else (41, 30, 14)
     width = max(CAP_FONT.getlength(" ".join(l)) for l in lines) + 2 * pad_x
     height = lh * len(lines) + 2 * pad_y
     x0, y0 = cx - width / 2, bottom - height + 10 * (1 - alpha)
@@ -234,7 +235,7 @@ class Scene:
             p = ease_out(phase(t, 0.0, 0.7))
             full = src.resize((W, H), Image.BICUBIC).convert("RGBA")
             out.alpha_composite(with_alpha(full, clamp01(p * 1.6)), (0, int(H * 0.18 * (1 - p)))) if p < 1 else out.paste(full, (0, 0))
-            self.captions(out, t, H - 40, W / 2, 1180)
+            self.captions(out, t, H - (160 if PORTRAIT else 40), W / 2, min(1180, W - 120))
             return out
         x, y, w, h = self.rect
         if self.title:  # rises from behind the card

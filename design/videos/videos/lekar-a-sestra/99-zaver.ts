@@ -9,6 +9,9 @@ box-shadow:inset 0 0 0 .7vw #fbe7a1,inset 0 0 0 .8vw #394e71;display:flex;flex-d
 color:#394e71;font-family:Bagoss,sans-serif;text-align:center;animation:rise .7s cubic-bezier(.2,.8,.2,1) 1.4s both}
 .badge .m{font-size:2.2vw;font-weight:400}.badge .n{font-size:6.2vw;font-weight:400;line-height:1}.badge .f{font-size:2.2vw;font-weight:400;line-height:1.15;margin-top:2.2vw}
 .big-logo{width:20vw;margin-bottom:5vh}h1{font-size:4.6vw;max-width:58vw}p.cta{font-size:1.8vw;line-height:1.35}p.cta b{font-weight:400}
+@media (orientation:portrait){.wrap{justify-content:flex-start;padding-top:13vh}.big-logo{width:44vw}h1{font-size:8vw;max-width:none}p.cta{font-size:4.1vw}
+.badge{right:auto;left:50%;top:auto;bottom:17vh;width:46vw;height:46vw;margin:0 0 0 -23vw;border-width:.6vw;box-shadow:inset 0 0 0 1.6vw #fbe7a1,inset 0 0 0 1.85vw #394e71}
+.badge .m,.badge .f{font-size:4.6vw}.badge .n{font-size:12vw}.badge .f{margin-top:4vw}.rule{display:none}}
 </style><div class="badge">${month ? `<div class="m">${month}</div>` : ""}<div class="n">−50&nbsp;%</div><div class="f">pro všechny<br>sestry</div></div>`;
 
 const TITLE = "Celá ordinace<br>funguje líp, když má<br>Auris One i&nbsp;sestra";

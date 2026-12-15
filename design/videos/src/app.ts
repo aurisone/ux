@@ -1,12 +1,17 @@
 /** Helpers for scenes that drive the Auris One app (shared by all videos). */
+import { config } from "./config.ts";
 import type { Stage } from "./stage.ts";
 
 export const ASSETS = new URL("../assets/", import.meta.url).pathname;
 
+/** The app switches to its phone layout below 768 CSS px (useIsMobile). */
+export const isPhone = () => config.viewport.width < 768;
+
 /** Off camera: open `path` and wait until the app has loaded (no "Přihlašuji…" spinner on camera). */
 export async function openPage(s: Stage, path: string) {
   await s.page.goto(s.url(path), { waitUntil: "networkidle" });
-  await s.page.getByLabel("Hlavní navigace").waitFor({ timeout: 30_000 });
+  // Desktop shows the sidebar; the phone layout (a 9:16 reel) only its menu button.
+  await s.page.locator('[aria-label="Hlavní navigace"]:visible, [data-testid="side-menu-show-button"]:visible').first().waitFor({ timeout: 30_000 });
   await s.page.waitForTimeout(600);
 }
 

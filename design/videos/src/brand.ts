@@ -39,6 +39,8 @@ h1{font-weight:100;font-size:5.4vw;line-height:1.08;letter-spacing:-.01em;margin
 p{font-weight:300;font-size:1.9vw;margin:3vh 0 0}
 .rule{position:absolute;left:8.3vw;right:8.3vw;bottom:21vh;border-top:1.5px solid ${COLORS.navy}}
 .logo{position:absolute;right:8.3vw;bottom:calc(21vh + 2.2vh);width:9vw}.logo svg{width:100%;height:auto;fill:${COLORS.navy}}
+@media (orientation:portrait){.wrap{padding:0 9vw}.big-logo{width:50vw;margin-bottom:5vh}.kicker{font-size:3vw}h1{font-size:10vw}p{font-size:4.2vw}
+.rule{left:9vw;right:9vw;bottom:13vh}.logo{right:9vw;bottom:calc(13vh + 2vh);width:22vw}}
 ${motion}
 </style></head><body><div class="wrap">${centerLogo ? `<div class="big-logo">${LOGO}</div>` : ""}${kicker ? `<div class="kicker">${kicker}</div>` : ""}<h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ""}</div>
 <div class="rule"></div>${centerLogo ? "" : `<div class="logo">${LOGO}</div>`}</body></html>`;

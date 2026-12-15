@@ -1,5 +1,5 @@
 import type { Scene } from "../../src/scene.ts";
-import { ASSETS, openPage } from "../../src/app.ts";
+import { ASSETS, isPhone, openPage } from "../../src/app.ts";
 
 /** Recorded as the nurse account (a member of the practice team). */
 export const sestra: Scene = {
@@ -13,11 +13,24 @@ export const sestra: Scene = {
   beats: [
     {
       say: "Sestra je přihlášená svým účtem…",
-      do: (s) => s.ring(s.page.getByText("Jana Demo Sestrová").last()),
+      do: async (s) => {
+        if (isPhone()) {
+          await s.click(s.page.getByTestId("side-menu-show-button"));
+          await s.wait(700);
+        }
+        await s.ring(s.page.getByText("Jana Demo Sestrová").last());
+      },
     },
     {
       say: "…a v přepínači má vybraný tým ordinace.",
       do: async (s) => {
+        if (isPhone()) {
+          await s.page.keyboard.press("Escape");
+          await s.wait(500);
+          await s.ring(s.page.getByTestId("team-switcher-title"));
+          await s.wait(1400);
+          return;
+        }
         await s.click(s.page.getByTestId("team-switcher"), { ring: true });
         await s.wait(1600);
         await s.page.keyboard.press("Escape");
@@ -26,14 +39,15 @@ export const sestra: Scene = {
     {
       say: "Sestra připraví návštěvu ještě před příchodem pacienta.",
       do: async (s) => {
-        await s.click(s.page.getByTestId("new-visit"), { ring: true });
+        await s.click(s.page.getByTestId("new-visit").filter({ visible: true }).last(), { ring: true });
         await s.page.waitForURL(/\/visits\/\d+/);
       },
     },
     {
       say: "Pojmenuje ji jménem pacienta…",
       do: async (s) => {
-        await s.click(s.page.locator("main").getByText(/^Návštěva \d+$/).first(), { ring: true });
+        const title = isPhone() ? s.page.getByTestId("page-header-title") : s.page.locator("main");
+        await s.click(title.getByText(/^Návštěva \d+$/).first(), { ring: true });
         const name = s.page.getByTestId("visit-name-input");
         await name.pressSequentially("Lubomír Rohlíček", { delay: 45 });
         await name.press("Enter");
