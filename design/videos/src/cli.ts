@@ -151,8 +151,9 @@ async function cardFilm(selected: Scene[], parts: { file: string; durationMs: nu
   for (const s of selected) {
     const take = JSON.parse(readFileSync(join(OUT_DIR, s.id, "take.json"), "utf8")) as Take;
     const checks = s.beats.flatMap((b, i) => (b.check && take.cues[i] ? [{ text: b.check, at: (take.cues[i].startMs - take.inMs) / 1000 }] : []));
-    const step = steps.indexOf(s) + 1;
-    const style = { title: s.untitled ? undefined : s.title, bleed: !!(s.untitled && s.noCursor), step: step ? [step, steps.length] : undefined, checks };
+    const step = steps.indexOf(s.opens ?? s) + 1;
+    const title = s.opens?.title ?? (s.untitled ? undefined : s.title);
+    const style = { title, bleed: !s.opens && !!(s.untitled && s.noCursor), step: step ? [step, steps.length] : undefined, checks };
     writeFileSync(join(OUT_DIR, s.id, "style.json"), JSON.stringify(style));
   }
   execFileSync("python3", [join(ROOT, "tools", "compose.py"), joined, ...selected.map((s) => join(OUT_DIR, s.id))], { stdio: "inherit" });

@@ -35,7 +35,7 @@ export const rozhovor: Scene = {
       do: (s) => s.ring(s.page.getByTestId("stop-recording-top").locator("..")),
     },
     {
-      say: "Hodnoty jako tlak nebo tep můžete dopsat do poznámky, nebo je po odchodu pacienta dodiktovat.",
+      say: "Tlak nebo tep, které během rozhovoru neřeknete nahlas, dopište do poznámky, nebo je později dodiktujte.",
       do: async (s) => {
         await s.click(s.page.getByTestId("add-note-button"), { ring: true });
         await s.wait(500);
@@ -67,9 +67,10 @@ export const rozhovor: Scene = {
         await s.point(s.page.getByTestId("stop-and-generate"), 600);
         await s.wait(Math.max(0, CONSULTATION_MS - (Date.now() - recordingStartedAt)));
         await s.click(s.page.getByTestId("stop-and-generate"), { ring: true });
-        // The take ends only once the recording is stopped and the report page opened (closing earlier leaves it running).
-        await s.page.waitForURL(/\/report\//, { timeout: 60_000 });
         await s.wait(1500);
+        s.endTake(); // the film cuts here, before the wait for the report
+        // The browser closes only once the recording is stopped and the report page opened (earlier leaves it running).
+        await s.page.waitForURL(/\/report\//, { timeout: 60_000 });
       },
     },
   ],
