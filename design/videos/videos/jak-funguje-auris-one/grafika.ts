@@ -64,6 +64,6 @@ export const vyzva = graphic(
   cta({ title: "Začněte *první návštěvou*.", url: "app.auris.one", sub: "Pomoc: support@aurisone.com" }),
   [
     { say: "Začněte první návštěvou na app tečka auris tečka wan.", caption: "Začněte první návštěvou na app.auris.one." },
-    { say: "Přejeme hodně ušetřeného času.", hold: 1500 },
+    { say: "Přejeme vám hodně ušetřeného času.", hold: 1800 },
   ],
 );

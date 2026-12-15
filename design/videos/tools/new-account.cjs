@@ -54,7 +54,8 @@ async function verify(page) {
     .replace(/=3D/gi, "=");
   const link = raw.match(/https:\/\/app\.auris\.one\/api\/auth\/verify-email[^\s"'<>]+/)?.[0].replace(/&amp;/g, "&");
   if (!link) throw new Error("Verification link not found in the raw message");
-  await page.goto(link, { waitUntil: "networkidle", timeout: 60_000 });
+  await page.goto(link, { waitUntil: "load", timeout: 60_000 });
+  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
   await page.getByText("Vítejte v Auris One").waitFor({ timeout: 30_000 });
   console.log(`verified ${email} (credentials in ${out})`);
 }
