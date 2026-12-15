@@ -60,8 +60,9 @@ const upravy: Scene = {
       say: "Pokyn, který používáte často, uložte jako předvolbu. Můžete ji nechat používat automaticky u dalších návštěv.",
       do: async (s) => {
         await s.click(s.page.getByRole("button", { name: "Uložit jako předvolbu" }).first(), { ring: true });
-        await s.wait(1000);
-        await s.ring(s.page.getByText("Používat automaticky u dalších návštěv"));
+        await s.page.getByTestId("submit-modal").waitFor({ timeout: 15_000 });
+        await s.wait(800);
+        await s.ring(s.page.getByRole("dialog").getByText(/automaticky/).first());
         await s.wait(1600);
         await s.click(s.page.getByTestId("submit-modal"), { ring: true });
         await s.wait(1200);
