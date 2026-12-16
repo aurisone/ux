@@ -56,14 +56,14 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
   // Without an explicit window size, headless Chrome cuts the screencast to its default window height.
   // The app hears this WAV as the microphone (dictation, recorded consultations).
   const audio = scene.audio ?? process.env.DEMO_FAKE_AUDIO;
-  const mic = audio ? ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${audio}%noloop`] : [];
+  const mic = audio ? [...(scene.micPrompt ? [] : ["--use-fake-ui-for-media-stream"]), "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${audio}%noloop`] : [];
   const browser = await chromium.launch({ channel: config.channel || undefined, executablePath: config.executablePath, headless: config.headless, args: [`--window-size=${width},${height}`, `--force-device-scale-factor=${config.scale * config.capture}`, ...mic] });
   try {
     // Playwright's request API ignores HTTPS_PROXY; sign-in and route warming go through it.
     const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined;
     const ctx = await browser.newContext({
       proxy,
-      permissions: ["clipboard-read", "clipboard-write", ...(audio ? ["microphone"] : [])],
+      permissions: ["clipboard-read", "clipboard-write", ...(audio && !scene.micPrompt ? ["microphone"] : [])],
       viewport: config.viewport,
       deviceScaleFactor: config.scale * config.capture,
       storageState: scene.storageState,

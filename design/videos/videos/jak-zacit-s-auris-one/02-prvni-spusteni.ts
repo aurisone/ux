@@ -1,4 +1,5 @@
 import type { Scene } from "../../src/scene.ts";
+import { ASSETS } from "../../src/app.ts";
 
 export const prvniSpusteni: Scene = {
   id: "02-prvni-spusteni",
@@ -8,6 +9,9 @@ export const prvniSpusteni: Scene = {
   chapter: "První spuštění",
   start: "/",
   exclusive: true,
+  // The app asks for the microphone in its own step (TASK-3807): a fake device, but not allowed in advance.
+  audio: `${ASSETS}audio/konzultace.wav`,
+  micPrompt: true,
   // The first-run dialog appears only once per account: record it on a fresh one.
   prepare: async (s) => {
     await s.page.goto(s.url("/"), { waitUntil: "load" });
@@ -30,10 +34,21 @@ export const prvniSpusteni: Scene = {
       },
     },
     {
-      say: "Pokračujte. Krátkou prohlídku aplikace si můžete pustit hned, nebo kdykoli později z Nápovědy.",
+      say: "Pokračujte a povolte mikrofon. Prohlížeč se vás na něj zeptá.",
       do: async (s) => {
         await s.click(s.page.getByRole("button", { name: "Pokračovat" }), { ring: true });
-        await s.wait(900);
+        const allow = s.page.getByRole("button", { name: "Povolit mikrofon" });
+        await allow.waitFor({ timeout: 15_000 });
+        await s.wait(700);
+        await s.point(allow, 900);
+        await s.page.context().grantPermissions(["microphone"], { origin: new URL(s.page.url()).origin });
+        await s.page.getByRole("button", { name: "Teď ne" }).waitFor({ timeout: 15_000 });
+      },
+    },
+    {
+      say: "Krátkou prohlídku aplikace si můžete pustit hned, nebo kdykoli později z Nápovědy.",
+      do: async (s) => {
+        await s.wait(500);
         await s.point(s.page.getByRole("button", { name: "Ano, pojďme na to" }), 900);
         await s.click(s.page.getByRole("button", { name: "Teď ne" }), { ring: true });
       },

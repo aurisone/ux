@@ -48,6 +48,8 @@ export interface Scene {
   storageState?: string;
   /** WAV the app hears as the microphone in this scene (overrides DEMO_FAKE_AUDIO). */
   audio?: string;
+  /** Microphone not allowed yet: the app shows its own permission step; grant it in a beat with context().grantPermissions. */
+  micPrompt?: boolean;
   /** The scene writes demo data: with --jobs it records alone, after the shared ones. */
   exclusive?: boolean;
   beats: Beat[];
