@@ -40,9 +40,21 @@ export async function personalSpace(s: Stage) {
   }
 }
 
+/** Off camera: the demo account's password-change banner is about the account, not the product. */
+export async function hidePasswordNotice(s: Stage) {
+  const drop = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(drop) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "passwordExpiresAt").map(([k, x]) => [k, drop(x)])) : v;
+  await s.page.route(/\/api\/trpc\/[^?]*users\.getActiveUser/, async (route) => {
+    const res = await route.fetch();
+    const body = await res.json().catch(() => undefined);
+    await route.fulfill(body === undefined ? { response: res } : { response: res, json: drop(body) });
+  });
+}
+
 /** Off camera setup for every app scene of these films. */
 export async function setup(s: Stage, path = "/") {
   await hideInternalTemplates(s);
+  await hidePasswordNotice(s);
   await personalSpace(s);
   if (path !== "/") await openPage(s, path);
 }

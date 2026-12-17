@@ -1,5 +1,6 @@
 import type { Scene } from "../../src/scene.ts";
-import { openPage } from "../../src/app.ts";
+import { ASSETS } from "../../src/app.ts";
+import { setup } from "../_napoveda/spolecne.ts";
 
 export const novaNavsteva: Scene = {
   id: "03-nova-navsteva",
@@ -9,7 +10,10 @@ export const novaNavsteva: Scene = {
   chapter: "Nová návštěva",
   start: "/",
   exclusive: true,
-  prepare: (s) => openPage(s, "/"),
+  // A new user has no team: record in the personal space, later scenes stay there.
+  prepare: (s) => setup(s),
+  // The new visit asks for the microphone; without one the app shows "Mikrofon je zablokovaný".
+  audio: `${ASSETS}audio/konzultace.wav`,
   beats: [
     {
       say: "Každý pacient je jedna návštěva. Novou založíte tlačítkem vlevo nahoře.",
