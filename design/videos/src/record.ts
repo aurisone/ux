@@ -50,13 +50,25 @@ async function addVirtualAuthenticator(page: Page) {
  * action and wait for max(voice + gap + hold, action). One browser per scene, so two scenes can record in parallel
  * against ONE app server (--jobs=2).
  */
+function promptUntilAsked() {
+  let asked = false;
+  const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia = (c) => ((asked = true), getUserMedia(c));
+  const query = navigator.permissions.query.bind(navigator.permissions);
+  navigator.permissions.query = async (d) => {
+    const status = await query(d);
+    if (asked || d.name !== "microphone") return status;
+    return new Proxy(status, { get: (t, k) => (k === "state" ? "prompt" : Reflect.get(t, k)) });
+  };
+}
+
 export async function record(scene: Scene, clips: Map<string, Clip>, workDir: string): Promise<Take> {
   mkdirSync(workDir, { recursive: true });
   const { width, height } = config.viewport;
   // Without an explicit window size, headless Chrome cuts the screencast to its default window height.
   // The app hears this WAV as the microphone (dictation, recorded consultations).
   const audio = scene.audio ?? process.env.DEMO_FAKE_AUDIO;
-  const mic = audio ? [...(scene.micPrompt ? [] : ["--use-fake-ui-for-media-stream"]), "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${audio}%noloop`] : [];
+  const mic = audio ? ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${audio}%noloop`] : [];
   const browser = await chromium.launch({ channel: config.channel || undefined, executablePath: config.executablePath, headless: config.headless, args: [`--window-size=${width},${height}`, `--force-device-scale-factor=${config.scale * config.capture}`, ...mic] });
   try {
     // Playwright's request API ignores HTTPS_PROXY; sign-in and route warming go through it.
@@ -74,6 +86,8 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
       timezoneId: config.timezone,
     });
     await ctx.addInitScript({ content: overlayScript });
+    // The fake-UI flag reports the microphone as granted, so the app would skip its own permission step.
+    if (scene.micPrompt) await ctx.addInitScript(promptUntilAsked);
     // Keep the app above the caption band (recording only).
     if (process.env.DEMO_APP_CSS)
       await ctx.addInitScript({

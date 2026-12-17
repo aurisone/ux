@@ -16,6 +16,9 @@ export const prvniSpusteni: Scene = {
   prepare: async (s) => {
     await s.page.goto(s.url("/"), { waitUntil: "load" });
     await s.page.getByText("Vítejte v Auris One").waitFor({ timeout: 30_000 });
+    // A specialty saved by an earlier take is cleared, so the scene can pick it on camera.
+    const clear = s.page.getByTestId("tour-welcome-step").getByRole("button", { name: /Clear|Vymazat|Smazat/ });
+    if (await clear.count()) await clear.first().click();
   },
   beats: [
     {
@@ -40,8 +43,7 @@ export const prvniSpusteni: Scene = {
         const allow = s.page.getByRole("button", { name: "Povolit mikrofon" });
         await allow.waitFor({ timeout: 15_000 });
         await s.wait(700);
-        await s.point(allow, 900);
-        await s.page.context().grantPermissions(["microphone"], { origin: new URL(s.page.url()).origin });
+        await s.click(allow, { ring: true });
         await s.page.getByRole("button", { name: "Teď ne" }).waitFor({ timeout: 15_000 });
       },
     },
