@@ -132,7 +132,8 @@ export async function record(scene: Scene, clips: Map<string, Clip>, workDir: st
     }
     await stage.caption("");
     await stage.wait(TAIL_MS);
-    const outMs = stage.endMs !== undefined ? Math.min(cast.now(), stage.endMs + TAIL_MS) : cast.now();
+    // endTake never cuts the voice: the take runs at least until the last sentence is spoken.
+    const outMs = stage.endMs !== undefined ? Math.min(cast.now(), Math.max(stage.endMs, cues.at(-1)?.endMs ?? 0) + TAIL_MS) : cast.now();
     const frames = await cast.stop();
     if (!frames.length) throw new Error("Screencast produced no frames");
     return { frames, inMs, outMs, cues, title: scene.untitled ? undefined : scene.title, bleed: !!(scene.untitled && scene.noCursor), viewport: config.viewport, focus: stage.focus };

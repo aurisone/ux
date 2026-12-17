@@ -110,7 +110,7 @@ const dokument: Scene = {
 export const video: Video = {
   title: "Vstupy: nahrávka, poznámka, dokument",
   scenes: [
-    intro("Vstupy: nahrávka, poznámka, dokument", "Návody Auris One. Vstupy: nahrávka, poznámka a dokument."),
+    intro("Vstupy: nahrávka, poznámka, dokument", "Návody Auris One. Jak do návštěvy přidat nahrávku, poznámku a dokument."),
     nahravka,
     dokument,
     tip("03-tip-foto", "Slabší telefon? Foťte aplikací Fotoaparát", "Na slabším telefonu foťte aplikací Fotoaparát a v Aurisu fotku vyberte z galerie."),
