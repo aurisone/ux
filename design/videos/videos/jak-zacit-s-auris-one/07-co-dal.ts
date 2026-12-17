@@ -1,5 +1,5 @@
 import type { Beat, Scene } from "../../src/scene.ts";
-import { openPage } from "../../src/app.ts";
+import { setup } from "../_napoveda/spolecne.ts";
 
 const nav = (s: Parameters<NonNullable<Beat["do"]>>[0], name: string) => s.page.getByLabel("Hlavní navigace").getByRole("link", { name });
 
@@ -10,7 +10,7 @@ export const coDal: Scene = {
   titleAt: "top",
   chapter: "Co dál",
   start: "/templates",
-  prepare: (s) => openPage(s, "/templates"),
+  prepare: (s) => setup(s, "/templates"),
   beats: [
     {
       say: "V sekci Šablony najdete další typy zpráv, třeba digitalizaci papírové zprávy nebo souhrn dokumentů.",
