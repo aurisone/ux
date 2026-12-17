@@ -17,6 +17,7 @@ Forky jsou záměr. Starší verze se nepřepisují, slouží jako reference a A
 | V4    | reference           | Explicitní „Přegenerovat zprávu", split-button export, integrace, kebaby, lékový agent, `[DOPLNIT]`                                            |
 | V5    | reference           | Fork V4: editační chat v bočním panelu                                                                                                         |
 | V6    | reference / testováno | Fork V4: režim vstupů (karta nad composerem), popelničky, jednotné tinty vstupů, e-mail a tisk ve splitu, editor jako souvislý text, sekce Šablony, design tokeny, Geist |
+| V11   | **aktivní / koncept** | Fork V10: kódování podle rozhodnutí ADR-44 (17. 12.): MKN-10 i výkony pro pojišťovnu se navrhnou až po kontrole zprávy, tlačítkem „Zpráva je v pořádku, navrhnout kódy“ v samostatné kartě Kódování pod zprávou; žádné návrhy během psaní zprávy, po úpravě zprávy výzva „Navrhnout znovu“ |
 | V10   | **aktivní / koncept** | Fork V9: nový editor zprávy podle dohod s Topáskem (TASK-3520, TASK-3136): celá zpráva je jedno editovatelné pole s bloky, výběr a šipky napříč sekcemi, sekce nejde smazat, režim úprav ve spodní liště (Zrušit / Uložit změny), stavové ikony úprav v hoveru, štítky Dodiktovat / Doplnit a vkládání přes @, kebab sekce na mobilu; sekční feedback jako režim anotací přes celou obrazovku (TASK-3519) místo karty pod sekcí |
 | V9    | **aktivní / koncept** | Fork V8: historie verzí ve vlastním okně (TASK-3283): na stránce návštěvy jen aktuální verze, starší verze v okně se seznamem a náhledem, „Kopírovat verzi N“ a „Obnovit jako aktuální“; sekční feedback (připomínka k sekci, nabídka po ruční úpravě) |
 | V8    | koncept | Fork V7: týmy a sdílení návštěv v týmu: přepínač prostoru nad „Nová návštěva“ (Moje návštěvy / týmy), návštěva patří tomu, pod kým vznikla, chip „V týmu …“ u konceptu, autor a tým v metadatech, kolegové vidí návštěvy týmu |
@@ -26,7 +27,7 @@ Publikované náhledy (privátní odkazy, sdílení přes Share menu):
 V1 `A2ZvoxpDxUCmNtnZkYmsyM`, V2 `27zkAmbiStW4i5SZhNdc2Y`, V3 `XZiSetPMdByX4oLkYEQAqA`,
 V4 `J4tFfQgav3dft5tX3wbS7Z`, V5 `93z47HfuiE9shUPNJ58RV1`, V6 `Loy5jEKbwyUaa8aLaaZAU1`,
 V7 `QHkrhDS5bGZLh8LFLU6F16`, V7 dark `NNDNmGhSyZ85d2dbXUitGL`, V8 `PjwWHxnDNmSHSas9yPZrfZ`,
-V9 `3wzHVRxypXKwA8L2uf8gSN`, V9 dark `7AYAybi39vvqNwAq3WbEqs`, V10 `YLi1qDYBeCiVuH7y4SoYF7`
+V9 `3wzHVRxypXKwA8L2uf8gSN`, V9 dark `7AYAybi39vvqNwAq3WbEqs`, V10 `YLi1qDYBeCiVuH7y4SoYF7`, V11 `8Ean1qZnKaLKrJjXhdM336`
 (`https://claude.ai/artifact/<id>`).
 
 ## Spuštění
@@ -37,7 +38,7 @@ se neinstaluje.
 ```sh
 pnpm install
 pnpm exec vite --config design/prototypes/navstevy/harness/vite.config.mjs
-# http://localhost:5199/?v=v10   (v1 … v10, výchozí v10)
+# http://localhost:5199/?v=v11   (v1 … v11, výchozí v11)
 ```
 
 ## Build do jednoho HTML
