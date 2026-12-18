@@ -26,7 +26,7 @@ CARD_SIDE = (110, 150, 1264, 711)  # narrower card when a checklist sits beside 
 LIST_X, LIST_DY = 1440, 74
 RADIUS = 26
 ZOOM_MAX = float(os.environ.get("DEMO_ZOOM_MAX", "1"))  # 1 = no zoom (the user found zooming distracting)
-SMALL = 0.3                   # zoom only to targets smaller than this share of the frame width and height
+SMALL = float(os.environ.get("DEMO_ZOOM_SMALL", "0.3"))                 # zoom only to targets smaller than this share of the frame width and height
 HOLD_MS = 2600                # a focus mark keeps the camera this long unless a newer one comes
 BRIDGE_MS = 2500              # ...or until the next mark, if it comes within HOLD_MS + BRIDGE_MS
 LEAD_MS = 180                 # the camera starts moving slightly before the action
@@ -115,14 +115,14 @@ def wrap(words, width):
     return lines
 
 
-def caption(layer, text, current, bottom, cx=W / 2, max_w=1180, alpha=1.0):
+def caption(layer, text, current, bottom, cx=W / 2, max_w=1180, alpha=1.0, top=None):
     """Navy pill; spoken words beige, the current word (index) yellow, the rest dimmed."""
     words = text.split()
     lines = wrap(words, max_w)
     lh, pad_x, pad_y = (54, 34, 16) if PORTRAIT else (41, 30, 14)
     width = max(CAP_FONT.getlength(" ".join(l)) for l in lines) + 2 * pad_x
     height = lh * len(lines) + 2 * pad_y
-    x0, y0 = cx - width / 2, bottom - height + 10 * (1 - alpha)
+    x0, y0 = cx - width / 2, (top if top is not None else bottom - height) + 10 * (1 - alpha)
     d = ImageDraw.Draw(layer)
     a = lambda v: int(v * alpha)
     d.rounded_rectangle((x0, y0, x0 + width, y0 + height), 18, fill=NAVY + (a(242),))
@@ -213,7 +213,10 @@ class Scene:
         self.cues = [((c["startMs"] - t["inMs"]) / 1000, (c["endMs"] - t["inMs"]) / 1000, c["text"], c["clip"].get("words")) for c in t["cues"]]
         self.audio = d.rstrip("/") + ".mp4"
         self.checks = [(c["text"], c["at"]) for c in self.style.get("checks", [])]
-        self.rect = CARD_SIDE if self.checks else CARD
+        vw, vh = t["viewport"]["width"], t["viewport"]["height"]
+        # A desktop take in a 9:16 reel: a full-width 16:9 card mid-frame, title above it, captions below it (never over the UI).
+        self.framed = PORTRAIT and vw > vh and not self.style.get("bleed")
+        self.rect = (40, 620, W - 80, round((W - 80) * vh / vw)) if self.framed else CARD_SIDE if self.checks else CARD
         self.mask, self.shade = card_parts(self.rect)
         self.title = title_sprite(self.style["title"], self.style.get("step")) if self.style.get("title") else None
         self._img = (None, None)
@@ -240,7 +243,7 @@ class Scene:
         x, y, w, h = self.rect
         if self.title:  # rises from behind the card
             p = ease_out(phase(t, 0.0, 0.55))
-            out.alpha_composite(with_alpha(self.title, p), (x + 4, int(38 + 46 * (1 - p))))
+            out.alpha_composite(with_alpha(self.title, p), (x + 4, int((y - 120 if self.framed else 38) + 46 * (1 - p))))
         z, cx, cy = self.cam[min(i, self.n - 1)]
         cw, ch = src.width / z, src.height / z
         cx, cy = min(max(cx, cw / 2), src.width - cw / 2), min(max(cy, ch / 2), src.height - ch / 2)
@@ -255,14 +258,17 @@ class Scene:
         out.alpha_composite(sprite, (sx, sy)) if sx >= 0 and sy >= 0 else out.paste(sprite, (sx, sy), sprite)
         if self.checks:
             draw_checklist(out, self.checks, t, 0.35, y + h / 2 - len(self.checks) * LIST_DY / 2)
-        self.captions(out, t, y + h - 28, x + w / 2, w - 140)
+        if self.framed:
+            self.captions(out, t, 0, x + w / 2, w - 60, top=y + h + 70)
+        else:
+            self.captions(out, t, y + h - 28, x + w / 2, w - 140)
         return out
 
-    def captions(self, out, t, bottom, cx, max_w):
+    def captions(self, out, t, bottom, cx, max_w, top=None):
         for a, b, text, timed in self.cues:
             if a - 0.05 <= t < b + 0.35:
                 alpha = phase(t, a - 0.05, a + 0.12) * (1 - phase(t, b + 0.2, b + 0.35))
-                caption(out, text, current_word(text, timed, (t - a) * 1000, (b - a) * 1000), bottom, cx, max_w, alpha)
+                caption(out, text, current_word(text, timed, (t - a) * 1000, (b - a) * 1000), bottom, cx, max_w, alpha, top)
                 break
 
 
